@@ -1,0 +1,1342 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>Foire d'hiver — Cibles mobiles</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"] { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --nuit: #081426;
+        --nuit-2: #0d2142;
+        --panneau: #12294d;
+        --panneau-2: #17335e;
+        --creme: #fdf6e0;
+        --creme-dim: #c9d6ee;
+        --rouge: #e2483d;
+        --rouge-fonce: #b62f26;
+        --or: #f4b942;
+        --or-clair: #ffd97a;
+        --glace: #9fd8ff;
+        --vert: #5cc46f;
+        --ligne: rgba(159, 216, 255, 0.22);
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        color: var(--creme);
+        background:
+          radial-gradient(1100px 500px at 85% -10%, rgba(64, 110, 190, 0.35), transparent 60%),
+          radial-gradient(900px 480px at 8% 110%, rgba(226, 72, 61, 0.14), transparent 55%),
+          linear-gradient(180deg, #0a1a33 0%, var(--nuit) 55%, #060f1f 100%);
+        min-height: 100vh;
+      }
+
+      .page {
+        max-width: 980px;
+        margin: 0 auto;
+        padding: 14px 14px 22px;
+      }
+
+      /* ---------- Barre d'infos (HUD) ---------- */
+      .hud {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: stretch;
+        margin-bottom: 10px;
+      }
+      .puce {
+        background: linear-gradient(180deg, var(--panneau-2), var(--panneau));
+        border: 1px solid var(--ligne);
+        border-radius: 12px;
+        padding: 7px 12px 8px;
+        min-width: 96px;
+        flex: 1 1 auto;
+      }
+      .puce .etiquette {
+        display: block;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.09em;
+        text-transform: uppercase;
+        color: var(--glace);
+      }
+      .puce .valeur {
+        display: block;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1.28rem;
+        line-height: 1.15;
+        color: var(--creme);
+        font-variant-numeric: tabular-nums;
+      }
+      .puce .valeur .sur { color: var(--creme-dim); font-size: 0.95rem; }
+
+      .puce.record { border-color: rgba(244, 185, 66, 0.5); }
+      .puce.record .etiquette { color: var(--or-clair); }
+      .puce.record .valeur { color: var(--or-clair); }
+
+      .puce.objectif { flex: 1.6 1 170px; }
+      .barre {
+        height: 8px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        margin-top: 5px;
+      }
+      .barre > i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, var(--or), var(--or-clair));
+        transition: width 0.25s ease;
+      }
+      .puce.objectif.atteint .barre > i { background: linear-gradient(90deg, #3da453, var(--vert)); }
+      .puce.objectif.atteint .valeur { color: var(--vert); }
+
+      .puce.temps.alerte .valeur { color: #ff8a7a; animation: clignote 0.6s steps(2) infinite; }
+      @keyframes clignote { 50% { opacity: 0.45; } }
+
+      .puce.balles { flex: 0 1 auto; min-width: 110px; }
+      .puce.balles .valeur.infini { font-size: 1.7rem; line-height: 1.05; color: var(--or-clair); }
+      .balles-note { display: block; font-size: 0.78rem; font-weight: 800; color: var(--glace); }
+
+      /* ---------- Scène de jeu ---------- */
+      .scene {
+        position: relative;
+        border-radius: 18px;
+        overflow: hidden;
+        border: 2px solid rgba(244, 185, 66, 0.45);
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 6px rgba(10, 24, 48, 0.6), 0 0 42px rgba(244, 185, 66, 0.10);
+        background: #0a1c38;
+        height: clamp(400px, 68vh, 620px);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      canvas#jeu {
+        display: block;
+        width: 100%;
+        height: 100%;
+        touch-action: none;
+      }
+      .scene.en-jeu canvas#jeu { cursor: none; }
+
+      /* ---------- Panneaux (accueil, transitions…) ---------- */
+      .panneau-ecran {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+        overflow-y: auto;
+        background: rgba(5, 12, 26, 0.78);
+        backdrop-filter: blur(3px);
+        z-index: 5;
+      }
+      .panneau-ecran .carte { margin: auto; }
+      .panneau-ecran[hidden] { display: none; }
+      .carte {
+        width: min(560px, 100%);
+        max-height: 100%;
+        overflow-y: auto;
+        background: linear-gradient(180deg, #17335e, #0f2547);
+        border: 2px solid rgba(244, 185, 66, 0.65);
+        border-radius: 18px;
+        padding: 24px 24px 20px;
+        text-align: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        animation: entree 0.35s ease both;
+      }
+      @keyframes entree { from { transform: translateY(14px) scale(0.97); opacity: 0; } }
+      .carte h1, .carte h2 {
+        font-family: "Fredoka", sans-serif;
+        margin: 0 0 6px;
+        line-height: 1.08;
+      }
+      .carte h1 { font-size: clamp(1.9rem, 6vw, 2.7rem); font-weight: 700; }
+      .carte h1 .accent { color: var(--or); }
+      .carte h2 { font-size: clamp(1.5rem, 5vw, 2rem); font-weight: 600; }
+      .carte p { margin: 8px 0; color: var(--creme-dim); font-size: 1rem; line-height: 1.45; }
+      .carte p.fort { color: var(--creme); font-weight: 800; }
+      .gros-score {
+        font-family: "Fredoka", sans-serif;
+        font-size: clamp(2.2rem, 8vw, 3.2rem);
+        font-weight: 700;
+        color: var(--or);
+        line-height: 1;
+        margin: 10px 0 2px;
+      }
+
+      /* Record (meilleur score) sur l'accueil et l'écran de fin */
+      .record-accueil {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px auto 2px;
+        padding: 7px 16px;
+        border-radius: 999px;
+        background: rgba(244, 185, 66, 0.12);
+        border: 1.5px solid rgba(244, 185, 66, 0.55);
+        color: var(--creme);
+        font-weight: 800;
+        font-size: 0.95rem;
+      }
+      .record-accueil svg { flex: 0 0 auto; }
+      .record-accueil .record-valeur {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 1.12rem;
+        color: var(--or-clair);
+        font-variant-numeric: tabular-nums;
+      }
+      .msg-record {
+        margin: 8px 0 0;
+        color: var(--creme-dim);
+        font-weight: 800;
+        font-size: 0.95rem;
+      }
+      .msg-record .record-valeur {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 1.1rem;
+        color: var(--or-clair);
+        font-variant-numeric: tabular-nums;
+      }
+      .nouveau-record {
+        display: inline-block;
+        margin: 12px auto 2px;
+        padding: 8px 20px;
+        border-radius: 999px;
+        background: linear-gradient(180deg, var(--or-clair), var(--or));
+        color: #3a2703;
+        font-family: "Fredoka", sans-serif;
+        font-weight: 700;
+        font-size: 1.15rem;
+        letter-spacing: 0.02em;
+        box-shadow: 0 6px 18px rgba(244, 185, 66, 0.35);
+        animation: record-pop 0.55s ease both;
+      }
+      .nouveau-record[hidden] { display: none; }
+      @keyframes record-pop {
+        0% { transform: scale(0.6); opacity: 0; }
+        60% { transform: scale(1.12); opacity: 1; }
+        100% { transform: scale(1); opacity: 1; }
+      }
+
+      /* Carte d'accueil : compacte, le bouton Jouer doit être visible sans défiler */
+      #ecran-accueil .carte { padding: 16px 22px 14px; }
+      #ecran-accueil h1 { font-size: clamp(1.5rem, 5vw, 2.15rem); }
+      #ecran-accueil p { margin: 5px 0; font-size: 0.93rem; }
+      #ecran-accueil .legende { margin: 10px auto 3px; gap: 6px; }
+      #ecran-accueil .legende .rangee { padding: 4px 11px; gap: 10px; }
+      #ecran-accueil .legende .rangee svg { width: 28px; height: 28px; }
+      #ecran-accueil .legende .rangee .desc { font-size: 0.85rem; }
+      #ecran-accueil .boutons { margin-top: 11px; }
+
+      .legende {
+        text-align: left;
+        margin: 16px auto 6px;
+        max-width: 430px;
+        display: grid;
+        gap: 9px;
+      }
+      .legende .rangee {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 12px;
+        padding: 7px 12px;
+      }
+      .legende .rangee svg { flex: 0 0 auto; }
+      .legende .rangee .pts {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1.12rem;
+        min-width: 52px;
+        color: var(--or-clair);
+      }
+      .legende .rangee .pts.negatif { color: #ff8a7a; }
+      .legende .rangee .desc { color: var(--creme-dim); font-size: 0.92rem; line-height: 1.3; }
+      .legende .rangee .desc b { color: var(--creme); }
+
+      .boutons { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+      .btn {
+        font-family: "Fredoka", sans-serif;
+        font-weight: 600;
+        font-size: 1.12rem;
+        letter-spacing: 0.01em;
+        border: none;
+        border-radius: 999px;
+        padding: 12px 30px;
+        cursor: pointer;
+        color: #fff;
+        background: linear-gradient(180deg, #f0563f, var(--rouge) 55%, var(--rouge-fonce));
+        box-shadow: 0 6px 0 #7e1d16, 0 12px 24px rgba(0, 0, 0, 0.4);
+        transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+      }
+      .btn:hover { filter: brightness(1.07); }
+      .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #7e1d16, 0 6px 12px rgba(0, 0, 0, 0.4); }
+      .btn.secondaire {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1.5px solid rgba(159, 216, 255, 0.5);
+        color: var(--creme);
+        box-shadow: none;
+        font-size: 1rem;
+      }
+      .btn.secondaire:active { transform: translateY(2px); }
+      .btn:disabled { opacity: 0.55; cursor: wait; }
+
+      .stats-fin {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .stats-fin .stat {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 8px 14px;
+        min-width: 104px;
+      }
+      .stats-fin .stat .n { font-family: "Fredoka", sans-serif; font-size: 1.3rem; font-weight: 600; color: var(--creme); }
+      .stats-fin .stat .l { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--glace); }
+
+      /* ---------- Contrôles sous la scène ---------- */
+      .controles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .btn-son {
+        font-family: "Nunito", sans-serif;
+        font-weight: 800;
+        font-size: 0.92rem;
+        border-radius: 999px;
+        padding: 10px 18px;
+        cursor: pointer;
+        color: var(--creme);
+        background: rgba(255, 255, 255, 0.06);
+        border: 1.5px solid rgba(159, 216, 255, 0.4);
+      }
+      .aide {
+        margin: 10px 2px 0;
+        color: var(--creme-dim);
+        font-size: 0.9rem;
+        line-height: 1.45;
+      }
+      .aide b { color: var(--creme); }
+      kbd {
+        font-family: "Nunito", sans-serif;
+        font-weight: 900;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        border-bottom-width: 3px;
+        border-radius: 6px;
+        padding: 0 7px;
+        font-size: 0.85em;
+      }
+
+      @media (max-width: 560px) {
+        .puce { min-width: 78px; padding: 6px 9px 7px; }
+        .puce .valeur { font-size: 1.08rem; }
+        .puce.balles { min-width: 96px; }
+        .scene { height: clamp(430px, 66vh, 560px); }
+        .carte { padding: 18px 16px 16px; }
+        /* Accueil très compact sur téléphone : tout doit tenir, bouton compris */
+        #ecran-accueil .carte { padding: 12px 14px 11px; }
+        #ecran-accueil h1 { font-size: 1.34rem; }
+        #ecran-accueil p { font-size: 0.85rem; margin: 4px 0; line-height: 1.34; }
+        #ecran-accueil .record-accueil { padding: 5px 13px; font-size: 0.88rem; margin-top: 7px; }
+        #ecran-accueil .legende { margin: 8px auto 2px; gap: 5px; }
+        #ecran-accueil .legende .rangee { padding: 3px 9px; gap: 8px; border-radius: 10px; }
+        #ecran-accueil .legende .rangee svg { width: 24px; height: 24px; }
+        #ecran-accueil .legende .rangee .pts { font-size: 0.94rem; min-width: 40px; }
+        #ecran-accueil .legende .rangee .desc { font-size: 0.79rem; line-height: 1.25; }
+        #ecran-accueil .boutons { margin-top: 8px; }
+        #ecran-accueil .btn { padding: 9px 28px; font-size: 1.02rem; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .carte { animation: none; }
+        .puce.temps.alerte .valeur { animation: none; }
+        .nouveau-record { animation: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page">
+      <!-- Barre d'infos -->
+      <div class="hud" aria-live="off">
+        <div class="puce">
+          <span class="etiquette">Niveau</span>
+          <span class="valeur"><span id="hud-niveau">1</span> <span class="sur">/ 10</span></span>
+        </div>
+        <div class="puce">
+          <span class="etiquette">Score total</span>
+          <span class="valeur" id="hud-score">0</span>
+        </div>
+        <div class="puce record">
+          <span class="etiquette">Meilleur score</span>
+          <span class="valeur" id="hud-record">0</span>
+        </div>
+        <div class="puce objectif" id="puce-objectif">
+          <span class="etiquette">Objectif du niveau</span>
+          <span class="valeur"><span id="hud-obj-fait">0</span> <span class="sur">/ <span id="hud-obj-cible">350</span> pts</span></span>
+          <div class="barre"><i id="barre-objectif"></i></div>
+        </div>
+        <div class="puce temps" id="puce-temps">
+          <span class="etiquette">Temps restant</span>
+          <span class="valeur" id="hud-temps">0:45</span>
+        </div>
+        <div class="puce balles">
+          <span class="etiquette">Balles</span>
+          <span class="valeur infini" aria-label="Balles illimitées">∞</span>
+          <span class="balles-note">à volonté!</span>
+        </div>
+      </div>
+
+      <!-- Scène -->
+      <div class="scene" id="scene">
+        <canvas id="jeu"></canvas>
+
+        <!-- Accueil -->
+        <div class="panneau-ecran" id="ecran-accueil">
+          <div class="carte">
+            <h1>Foire d'hiver — <span class="accent">Cibles mobiles</span></h1>
+            <p>Bienvenue au stand de tir! Les cibles défilent sur trois rangées, dans la neige et les lumières. Plus ton tir est près du centre, plus il rapporte.</p>
+            <div>
+              <span class="record-accueil">
+                <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v2h3v3a5 5 0 0 1-5 5h-.42A6 6 0 0 1 13 16.92V19h3v2H8v-2h3v-2.08A6 6 0 0 1 7.42 13H7a5 5 0 0 1-5-5V5h3V3zm-1 4v1a3 3 0 0 0 3 3V7H4zm16 0h-3v4a3 3 0 0 0 3-3V7z" fill="#f4b942"/></svg>
+                Meilleur score : <span class="record-valeur" id="record-accueil">0</span>
+              </span>
+            </div>
+            <div class="legende">
+              <div class="rangee">
+                <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#f7f1de"/><circle cx="20" cy="20" r="13.5" fill="#d43a2f"/><circle cx="20" cy="20" r="9" fill="#f7f1de"/><circle cx="20" cy="20" r="5" fill="#d43a2f"/><circle cx="20" cy="20" r="2.6" fill="#f4b942"/></svg>
+                <span class="pts">50 · 25 · 10</span>
+                <span class="desc"><b>Centre doré</b>, anneau intérieur, anneau extérieur — selon l'endroit touché.</span>
+              </div>
+              <div class="rangee">
+                <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" fill="#ffe9a8"/><circle cx="20" cy="20" r="13.5" fill="#f4b942"/><circle cx="20" cy="20" r="9" fill="#ffe9a8"/><circle cx="20" cy="20" r="5" fill="#f4b942"/><circle cx="20" cy="20" r="2.6" fill="#fff7dd"/></svg>
+                <span class="pts">100</span>
+                <span class="desc"><b>Cible dorée</b> — rare! Attrape-la vite.</span>
+              </div>
+              <div class="rangee">
+                <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><polygon points="20,3 24.7,14.8 37.3,15.2 27.4,23.2 30.9,35.3 20,28.2 9.1,35.3 12.6,23.2 2.7,15.2 15.3,14.8" fill="#f4b942" stroke="#b62f26" stroke-width="2" stroke-linejoin="round"/><circle cx="20" cy="20" r="5.2" fill="#fff3c4" stroke="#b62f26" stroke-width="1.6"/><circle cx="20" cy="20" r="2" fill="#f4b942"/></svg>
+                <span class="pts">150</span>
+                <span class="desc"><b>Cible étoile</b> — minuscule, rapide et zigzagante. <b>Seul le petit cercle du centre paie</b> : touche une pointe et ça ne compte pas!</span>
+              </div>
+              <div class="rangee">
+                <svg width="32" height="32" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="27" r="9" fill="#ffffff"/><circle cx="20" cy="13" r="6.5" fill="#ffffff"/><rect x="13.5" y="2.5" width="13" height="5" rx="1.5" fill="#22314f"/><rect x="16" y="6" width="8" height="5" fill="#22314f"/><circle cx="17.8" cy="12" r="1.1" fill="#22314f"/><circle cx="22.2" cy="12" r="1.1" fill="#22314f"/><polygon points="20,14 26,15.4 20,16.4" fill="#f08c2e"/><rect x="14" y="17.5" width="12" height="3" rx="1.5" fill="#d43a2f"/></svg>
+                <span class="pts negatif">−25</span>
+                <span class="desc"><b>Bonhomme de neige</b> — un leurre! Ne tire pas dessus.</span>
+              </div>
+            </div>
+            <p><b style="color:var(--creme)">Balles à volonté</b> — tire autant que tu veux, jamais besoin de recharger! <b style="color:var(--creme)">10 niveaux</b> de 45 secondes : atteins l'objectif pour avancer, mais ça va de plus en plus vite! <b style="color:var(--creme)">Un tir dans le vide coûte 25 points.</b></p>
+            <div class="boutons">
+              <button class="btn" id="btn-jouer" type="button">Jouer</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panneau générique : transition / échec / fin -->
+        <div class="panneau-ecran" id="ecran-message" hidden>
+          <div class="carte">
+            <h2 id="msg-titre">Niveau réussi!</h2>
+            <p id="msg-texte"></p>
+            <div class="gros-score" id="msg-score" hidden></div>
+            <p id="msg-sous-score" hidden></p>
+            <div><span class="nouveau-record" id="msg-nouveau-record" hidden>★ Nouveau record ! ★</span></div>
+            <p class="msg-record" id="msg-record">Meilleur score : <span class="record-valeur" id="msg-record-valeur">0</span></p>
+            <div class="stats-fin" id="msg-stats" hidden></div>
+            <div class="boutons" id="msg-boutons"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contrôles -->
+      <div class="controles">
+        <button class="btn-son" id="btn-son" type="button" aria-pressed="true">Son : activé</button>
+      </div>
+      <p class="aide"><b>Pour tirer :</b> clique ou touche une cible — les balles sont <b>illimitées</b>, tire à volonté! <b>Un tir dans le vide coûte 25 points.</b> Vise le centre doré, attrape les cibles dorées, guette la petite étoile à 150 points (vise son cercle du centre, les pointes ne comptent pas!)… et épargne les bonshommes de neige!</p>
+    </main>
+
+    <script>
+      "use strict";
+
+      /* ================= Configuration des niveaux ================= */
+      var NIVEAUX = [
+        { cible: 350,  vitesse: 1.05, taille: 1.00, densite: 2, leurre: 0.08 },
+        { cible: 470,  vitesse: 1.22, taille: 0.96, densite: 2, leurre: 0.10 },
+        { cible: 600,  vitesse: 1.40, taille: 0.92, densite: 3, leurre: 0.11 },
+        { cible: 740,  vitesse: 1.60, taille: 0.88, densite: 3, leurre: 0.12 },
+        { cible: 900,  vitesse: 1.82, taille: 0.84, densite: 3, leurre: 0.13 },
+        { cible: 1080, vitesse: 2.05, taille: 0.80, densite: 4, leurre: 0.14 },
+        { cible: 1280, vitesse: 2.28, taille: 0.76, densite: 4, leurre: 0.15 },
+        { cible: 1480, vitesse: 2.52, taille: 0.72, densite: 4, leurre: 0.16 },
+        { cible: 1680, vitesse: 2.76, taille: 0.68, densite: 5, leurre: 0.17 },
+        { cible: 1900, vitesse: 3.00, taille: 0.64, densite: 5, leurre: 0.18 }
+      ];
+      var DUREE_NIVEAU = 45;      // secondes
+      var CHANCE_DOREE = 0.05;
+      var CHANCE_ETOILE = 0.06;   // cible étoile : petite, rapide, 150 pts
+      var POINTS_ETOILE = 150;
+
+      /* ================= État du jeu ================= */
+      var etat = "accueil"; // accueil | jeu | message
+      var niveau = 1;
+      var scoreTotal = 0;
+      var scoreNiveau = 0;
+      var scoreDebutNiveau = 0;
+      var tempsRestant = DUREE_NIVEAU;
+      var dernierTir = -999;
+      var cibles = [];
+      var textes = [];   // textes flottants (+50, −25…)
+      var eclats = [];   // éclats de tir
+      var flocons = [];
+      var viseur = { x: -100, y: -100, visible: false, recul: 0 };
+      var banniere = null; // { texte, sous, t }
+      var stats = { tirs: 0, touches: 0, dorees: 0, etoiles: 0, bonshommes: 0 };
+      var sonActif = true;
+
+      /* ================= Meilleur score (record) ================= */
+      var CLE_RECORD = "foireHiverMeilleurScore";
+      var meilleurScore = 0;
+      var nouveauRecordPartie = false; // le record a été battu pendant la partie en cours
+      try {
+        var recordLu = parseInt(window.localStorage.getItem(CLE_RECORD), 10);
+        if (!isNaN(recordLu) && recordLu > 0) meilleurScore = recordLu;
+      } catch (e) { /* stockage indisponible : le record reste en mémoire */ }
+      function verifierRecord() {
+        if (scoreTotal > meilleurScore) {
+          meilleurScore = scoreTotal;
+          nouveauRecordPartie = true;
+          try { window.localStorage.setItem(CLE_RECORD, String(meilleurScore)); } catch (e) { /* ignore */ }
+        }
+      }
+      var horloge = 0; // temps de jeu accumulé (ms)
+
+      /* ================= DOM ================= */
+      var scene = document.getElementById("scene");
+      var canvas = document.getElementById("jeu");
+      var ctx = canvas.getContext("2d");
+      var W = 0, H = 0, DPR = 1;
+
+      var el = {
+        niveau: document.getElementById("hud-niveau"),
+        score: document.getElementById("hud-score"),
+        record: document.getElementById("hud-record"),
+        recordAccueil: document.getElementById("record-accueil"),
+        msgNouveauRecord: document.getElementById("msg-nouveau-record"),
+        msgRecordValeur: document.getElementById("msg-record-valeur"),
+        objFait: document.getElementById("hud-obj-fait"),
+        objCible: document.getElementById("hud-obj-cible"),
+        barreObj: document.getElementById("barre-objectif"),
+        puceObj: document.getElementById("puce-objectif"),
+        temps: document.getElementById("hud-temps"),
+        puceTemps: document.getElementById("puce-temps"),
+        btnSon: document.getElementById("btn-son"),
+        ecranAccueil: document.getElementById("ecran-accueil"),
+        ecranMessage: document.getElementById("ecran-message"),
+        msgTitre: document.getElementById("msg-titre"),
+        msgTexte: document.getElementById("msg-texte"),
+        msgScore: document.getElementById("msg-score"),
+        msgSousScore: document.getElementById("msg-sous-score"),
+        msgStats: document.getElementById("msg-stats"),
+        msgBoutons: document.getElementById("msg-boutons")
+      };
+
+      /* ================= Audio (WebAudio) ================= */
+      var audioCtx = null;
+      function initAudio() {
+        if (!audioCtx) {
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      }
+      function bip(freq, duree, type, volume, delai, glissFin) {
+        if (!audioCtx || !sonActif) return;
+        var t0 = audioCtx.currentTime + (delai || 0);
+        var osc = audioCtx.createOscillator();
+        var g = audioCtx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, t0);
+        if (glissFin) osc.frequency.exponentialRampToValueAtTime(glissFin, t0 + duree);
+        g.gain.setValueAtTime(volume || 0.15, t0);
+        g.gain.exponentialRampToValueAtTime(0.001, t0 + duree);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(t0); osc.stop(t0 + duree + 0.02);
+      }
+      function sonTir() {
+        if (!audioCtx || !sonActif) return;
+        // Petit « bang » : bruit blanc court + chute de fréquence
+        var duree = 0.09;
+        var tampon = audioCtx.createBuffer(1, audioCtx.sampleRate * duree, audioCtx.sampleRate);
+        var donnees = tampon.getChannelData(0);
+        for (var i = 0; i < donnees.length; i++) donnees[i] = (Math.random() * 2 - 1) * (1 - i / donnees.length);
+        var src = audioCtx.createBufferSource();
+        src.buffer = tampon;
+        var filtre = audioCtx.createBiquadFilter();
+        filtre.type = "lowpass"; filtre.frequency.value = 1600;
+        var g = audioCtx.createGain(); g.gain.value = 0.35;
+        src.connect(filtre); filtre.connect(g); g.connect(audioCtx.destination);
+        src.start();
+        bip(160, 0.08, "square", 0.12, 0, 55);
+      }
+      function sonTouche(pts) {
+        if (pts >= 150) { bip(1046, 0.07, "sine", 0.17); bip(1318, 0.07, "sine", 0.17, 0.06); bip(1568, 0.07, "sine", 0.17, 0.12); bip(2093, 0.18, "sine", 0.17, 0.18); }
+        else if (pts >= 100) { bip(880, 0.09, "sine", 0.16); bip(1108, 0.09, "sine", 0.16, 0.07); bip(1318, 0.09, "sine", 0.16, 0.14); bip(1760, 0.16, "sine", 0.16, 0.21); }
+        else if (pts >= 50) { bip(880, 0.08, "sine", 0.16); bip(1318, 0.14, "sine", 0.16, 0.07); }
+        else if (pts >= 25) { bip(660, 0.08, "sine", 0.14); bip(880, 0.12, "sine", 0.14, 0.06); }
+        else { bip(440, 0.1, "sine", 0.13); }
+      }
+      function sonLeurre() { bip(220, 0.28, "sawtooth", 0.14, 0, 105); bip(165, 0.3, "sawtooth", 0.1, 0.05, 82); }
+      function sonVictoire() { var n = [523, 659, 784, 1046]; for (var i = 0; i < n.length; i++) bip(n[i], 0.16, "triangle", 0.16, i * 0.11); }
+      function sonDefaite() { var n = [392, 330, 262, 196]; for (var i = 0; i < n.length; i++) bip(n[i], 0.2, "triangle", 0.14, i * 0.13); }
+
+      /* ================= Géométrie de la scène ================= */
+      var GEO = { guirlande: 48, sol: 42, rangH: 100 };
+      function recalculerGeo() {
+        GEO.rangH = (H - GEO.guirlande - GEO.sol) / 3;
+      }
+      function rangY(r) { return GEO.guirlande + GEO.rangH * (r + 0.5); }
+      function railY(r) { return GEO.guirlande + GEO.rangH * (r + 1) - 7; }
+      function rayonBase() {
+        var cfg = NIVEAUX[niveau - 1];
+        return Math.max(15, GEO.rangH * 0.37 * cfg.taille);
+      }
+
+      function redimensionner() {
+        var rect = canvas.getBoundingClientRect();
+        var ancienW = W || rect.width;
+        DPR = Math.min(2, window.devicePixelRatio || 1);
+        W = rect.width; H = rect.height;
+        canvas.width = Math.round(W * DPR);
+        canvas.height = Math.round(H * DPR);
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+        recalculerGeo();
+        if (ancienW && ancienW !== W) {
+          var ratio = W / ancienW;
+          for (var i = 0; i < cibles.length; i++) cibles[i].x *= ratio;
+        }
+        // Flocons de neige
+        var nb = Math.round(W * H / 14000);
+        flocons = [];
+        for (var f = 0; f < nb; f++) {
+          flocons.push({
+            x: Math.random() * W, y: Math.random() * H,
+            r: 0.8 + Math.random() * 1.9,
+            v: 14 + Math.random() * 30,
+            derive: Math.random() * Math.PI * 2,
+            vd: 0.4 + Math.random() * 0.9
+          });
+        }
+      }
+
+      /* ================= Cibles ================= */
+      function typeAleatoire(cfg) {
+        var r = Math.random();
+        if (r < cfg.leurre) return "bonhomme";
+        var doreePresente = false;
+        var etoilePresente = false;
+        for (var i = 0; i < cibles.length; i++) {
+          if (cibles[i].type === "doree" && cibles[i].etat === "actif") doreePresente = true;
+          if (cibles[i].type === "etoile" && cibles[i].etat === "actif") etoilePresente = true;
+        }
+        if (!doreePresente && r < cfg.leurre + CHANCE_DOREE) return "doree";
+        if (!etoilePresente && r < cfg.leurre + CHANCE_DOREE + CHANCE_ETOILE) return "etoile";
+        return "normale";
+      }
+      function creerCible(rang, xForce) {
+        var cfg = NIVEAUX[niveau - 1];
+        var dir = rang === 1 ? -1 : 1;
+        var vitessesRang = [0.052, 0.072, 0.094];
+        var type = typeAleatoire(cfg);
+        var vitesse = vitessesRang[rang] * W * cfg.vitesse * (0.85 + Math.random() * 0.35) * dir;
+        var r = rayonBase() * (0.92 + Math.random() * 0.16);
+        if (type === "etoile") {
+          // La cible étoile : encore plus petite et plus rapide — et seul
+          // son petit cercle central rapporte les points (voir tirer()).
+          r *= 0.42;
+          vitesse *= 1.8;
+        }
+        var x = (xForce !== undefined) ? xForce : (dir > 0 ? -r - 8 : W + r + 8);
+        return {
+          rang: rang, x: x, y: rangY(rang), r: r,
+          dir: dir, vitesse: vitesse,
+          type: type,
+          etat: "actif", tTombe: 0, angle: 0,
+          phase: Math.random() * Math.PI * 2
+        };
+      }
+      function peuplerNiveau() {
+        cibles = [];
+        var cfg = NIVEAUX[niveau - 1];
+        for (var rang = 0; rang < 3; rang++) {
+          for (var i = 0; i < cfg.densite; i++) {
+            var x = (i + 0.15 + Math.random() * 0.7) * (W / cfg.densite);
+            cibles.push(creerCible(rang, x));
+          }
+        }
+      }
+      function majCibles(dt) {
+        var cfg = NIVEAUX[niveau - 1];
+        var i, c;
+        for (i = cibles.length - 1; i >= 0; i--) {
+          c = cibles[i];
+          if (c.etat === "tombe") {
+            c.tTombe += dt;
+            c.y += 190 * dt;
+            c.angle += c.dir * 2.6 * dt;
+            if (c.tTombe > 0.42) cibles.splice(i, 1);
+            continue;
+          }
+          c.x += c.vitesse * dt;
+          if (c.type === "etoile") {
+            // L'étoile zigzague : plus dur à suivre des yeux et à toucher
+            c.y = rangY(c.rang) + Math.sin(horloge / 240 + c.phase) * 6;
+          } else {
+            c.y = rangY(c.rang) + Math.sin(horloge / 480 + c.phase) * 2.2;
+          }
+          if ((c.dir > 0 && c.x - c.r > W + 30) || (c.dir < 0 && c.x + c.r < -30)) cibles.splice(i, 1);
+        }
+        // Maintenir la densité par rangée
+        if (etat === "jeu") {
+          for (var rang = 0; rang < 3; rang++) {
+            var compte = 0;
+            for (i = 0; i < cibles.length; i++) if (cibles[i].rang === rang && cibles[i].etat === "actif") compte++;
+            if (compte < cfg.densite && Math.random() < dt * 1.6) cibles.push(creerCible(rang));
+          }
+        }
+      }
+
+      /* ================= Tir ================= */
+      function ajouterTexte(x, y, texte, couleur, gros) {
+        textes.push({ x: x, y: y, texte: texte, couleur: couleur, t: 0, gros: !!gros });
+      }
+      function tirer(x, y) {
+        if (etat !== "jeu") return;
+        if (horloge - dernierTir < 110) return;
+        dernierTir = horloge;
+        stats.tirs++;
+        viseur.x = x; viseur.y = y; viseur.visible = true; viseur.recul = 1;
+        eclats.push({ x: x, y: y, t: 0 });
+        sonTir();
+
+        // Cible la plus proche du point de tir parmi celles touchées
+        var meilleure = null, meilleureDist = Infinity;
+        for (var i = 0; i < cibles.length; i++) {
+          var c = cibles[i];
+          if (c.etat !== "actif") continue;
+          var dx = x - c.x, dy = y - c.y;
+          var dist = Math.sqrt(dx * dx + dy * dy);
+          var rayonTouche = c.type === "bonhomme" ? c.r * 1.02
+            : (c.type === "etoile" ? c.r * 0.45 : c.r);
+          if (dist <= rayonTouche && dist < meilleureDist) { meilleure = c; meilleureDist = dist; }
+        }
+
+        if (meilleure) {
+          var cible = meilleure;
+          cible.etat = "tombe"; cible.tTombe = 0;
+          stats.touches++;
+          if (cible.type === "bonhomme") {
+            stats.bonshommes++;
+            appliquerPoints(-25);
+            ajouterTexte(cible.x, cible.y - cible.r - 6, "−25", "#ff8a7a", false);
+            sonLeurre();
+          } else if (cible.type === "doree") {
+            stats.dorees++;
+            appliquerPoints(100);
+            ajouterTexte(cible.x, cible.y - cible.r - 8, "+100", "#ffd97a", true);
+            sonTouche(100);
+          } else if (cible.type === "etoile") {
+            stats.etoiles++;
+            appliquerPoints(POINTS_ETOILE);
+            ajouterTexte(cible.x, cible.y - cible.r - 8, "+" + POINTS_ETOILE, "#ffd97a", true);
+            sonTouche(POINTS_ETOILE);
+          } else {
+            var ratio = meilleureDist / cible.r;
+            var pts = ratio <= 0.24 ? 50 : (ratio <= 0.58 ? 25 : 10);
+            appliquerPoints(pts);
+            ajouterTexte(cible.x, cible.y - cible.r - 6, "+" + pts, pts >= 50 ? "#ffd97a" : "#fdf6e0", pts >= 50);
+            sonTouche(pts);
+          }
+        } else {
+          // Tir dans le vide : aucune cible touchée, −25 points
+          appliquerPoints(-25);
+          ajouterTexte(x, y - 6, "−25", "#ff8a7a", false);
+        }
+        majHUD();
+      }
+      function appliquerPoints(pts) {
+        scoreNiveau += pts;
+        scoreTotal = Math.max(0, scoreTotal + pts);
+        verifierRecord();
+      }
+      /* ================= Déroulement ================= */
+      function demarrerPartie() {
+        scoreTotal = 0;
+        niveau = 1;
+        nouveauRecordPartie = false;
+        stats = { tirs: 0, touches: 0, dorees: 0, etoiles: 0, bonshommes: 0 };
+        demarrerNiveau();
+      }
+      function demarrerNiveau() {
+        scoreDebutNiveau = scoreTotal;
+        scoreNiveau = 0;
+        tempsRestant = DUREE_NIVEAU;
+        textes = []; eclats = [];
+        peuplerNiveau();
+        etat = "jeu";
+        el.ecranAccueil.hidden = true;
+        el.ecranMessage.hidden = true;
+        scene.classList.add("en-jeu");
+        banniere = { texte: "Niveau " + niveau, sous: "Objectif : " + NIVEAUX[niveau - 1].cible + " points", t: 0 };
+        majHUD();
+      }
+      function finDuTemps() {
+        var cfg = NIVEAUX[niveau - 1];
+        scene.classList.remove("en-jeu");
+        if (scoreNiveau >= cfg.cible) {
+          if (niveau >= 10) {
+            etat = "message";
+            sonVictoire();
+            var precision = stats.tirs > 0 ? Math.round(stats.touches / stats.tirs * 100) : 0;
+            afficherMessage({
+              titre: "Champion de la foire!",
+              texte: "Tu as terminé les 10 niveaux du stand de tir. Beau travail, tireur d'élite!",
+              score: scoreTotal + " points",
+              sousScore: "Score total final",
+              nouveauRecord: nouveauRecordPartie,
+              stats: [
+                { n: stats.touches, l: "Cibles touchées" },
+                { n: precision + " %", l: "Précision" },
+                { n: stats.dorees, l: "Cibles dorées" },
+                { n: stats.etoiles, l: "Étoiles touchées" },
+                { n: stats.bonshommes, l: "Bonshommes touchés" }
+              ],
+              boutons: [
+                { label: "Rejouer", action: demarrerPartie, principal: true },
+                { label: "Retour à l'accueil", action: retourAccueil }
+              ]
+            });
+          } else {
+            etat = "message";
+            sonVictoire();
+            afficherMessage({
+              titre: "Niveau " + niveau + " réussi!",
+              texte: "Tu as marqué " + scoreNiveau + " points (objectif : " + cfg.cible + "). Le prochain niveau sera plus rapide, avec des cibles plus petites…",
+              boutons: [
+                { label: "Niveau " + (niveau + 1), action: function () { niveau++; demarrerNiveau(); }, principal: true }
+              ]
+            });
+          }
+        } else {
+          etat = "message";
+          sonDefaite();
+          afficherMessage({
+            titre: "Pas tout à fait…",
+            texte: "Tu as marqué " + scoreNiveau + " points, mais l'objectif du niveau " + niveau + " était de " + cfg.cible + " points. Vise le centre doré et épargne les bonshommes de neige!",
+            nouveauRecord: nouveauRecordPartie,
+            boutons: [
+              { label: "Réessayer le niveau", action: function () { scoreTotal = scoreDebutNiveau; demarrerNiveau(); }, principal: true },
+              { label: "Retour à l'accueil", action: retourAccueil }
+            ]
+          });
+        }
+        majHUD();
+      }
+      function retourAccueil() {
+        etat = "accueil";
+        el.ecranMessage.hidden = true;
+        el.ecranAccueil.hidden = false;
+        scene.classList.remove("en-jeu");
+        niveau = 1; scoreTotal = 0; scoreNiveau = 0; tempsRestant = DUREE_NIVEAU;
+        peuplerNiveau();
+        majHUD();
+      }
+      function afficherMessage(opts) {
+        el.msgTitre.textContent = opts.titre;
+        el.msgTexte.textContent = opts.texte;
+        if (opts.score) {
+          el.msgScore.hidden = false;
+          el.msgScore.textContent = opts.score;
+          el.msgSousScore.hidden = false;
+          el.msgSousScore.textContent = opts.sousScore || "";
+        } else {
+          el.msgScore.hidden = true;
+          el.msgSousScore.hidden = true;
+        }
+        el.msgNouveauRecord.hidden = !opts.nouveauRecord;
+        setTexte(el.msgRecordValeur, "recm", String(meilleurScore));
+        el.msgStats.innerHTML = "";
+        if (opts.stats) {
+          el.msgStats.hidden = false;
+          for (var i = 0; i < opts.stats.length; i++) {
+            var div = document.createElement("div");
+            div.className = "stat";
+            var n = document.createElement("div"); n.className = "n"; n.textContent = opts.stats[i].n;
+            var l = document.createElement("div"); l.className = "l"; l.textContent = opts.stats[i].l;
+            div.appendChild(n); div.appendChild(l);
+            el.msgStats.appendChild(div);
+          }
+        } else {
+          el.msgStats.hidden = true;
+        }
+        el.msgBoutons.innerHTML = "";
+        for (var b = 0; b < opts.boutons.length; b++) {
+          (function (cfgB) {
+            var btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn" + (cfgB.principal ? "" : " secondaire");
+            btn.textContent = cfgB.label;
+            btn.addEventListener("click", function () { initAudio(); cfgB.action(); });
+            el.msgBoutons.appendChild(btn);
+          })(opts.boutons[b]);
+        }
+        el.ecranMessage.hidden = false;
+      }
+
+      /* ================= HUD ================= */
+      var hudCache = {};
+      function setTexte(elm, cle, val) {
+        if (hudCache[cle] !== val) { hudCache[cle] = val; elm.textContent = val; }
+      }
+      function majHUD() {
+        var cfg = NIVEAUX[niveau - 1];
+        setTexte(el.niveau, "n", String(niveau));
+        setTexte(el.score, "s", String(scoreTotal));
+        setTexte(el.record, "rec", String(meilleurScore));
+        setTexte(el.recordAccueil, "reca", String(meilleurScore));
+        setTexte(el.msgRecordValeur, "recm", String(meilleurScore));
+        setTexte(el.objFait, "of", String(Math.max(0, scoreNiveau)));
+        setTexte(el.objCible, "oc", String(cfg.cible));
+        var p = Math.max(0, Math.min(100, scoreNiveau / cfg.cible * 100));
+        el.barreObj.style.width = p + "%";
+        el.puceObj.classList.toggle("atteint", scoreNiveau >= cfg.cible);
+        var sec = Math.max(0, Math.ceil(tempsRestant));
+        setTexte(el.temps, "t", "0:" + (sec < 10 ? "0" : "") + sec);
+        el.puceTemps.classList.toggle("alerte", etat === "jeu" && tempsRestant <= 10.5);
+      }
+
+      /* ================= Dessin ================= */
+      function dessinerCibleNormale(c, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(c.x, c.y);
+        if (c.etat === "tombe") ctx.rotate(c.angle);
+        var r = c.r;
+        // Tige
+        ctx.fillStyle = "#5a3d1e";
+        ctx.fillRect(-2.5, r * 0.55, 5, railY(c.rang) - c.y - r * 0.4);
+        var anneaux = c.type === "doree"
+          ? ["#ffe9a8", "#f4b942", "#ffe9a8", "#f4b942", "#fff7dd"]
+          : ["#f7f1de", "#d43a2f", "#f7f1de", "#d43a2f", "#f4b942"];
+        var rayons = [1, 0.75, 0.5, 0.28, 0.15];
+        for (var i = 0; i < anneaux.length; i++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r * rayons[i], 0, Math.PI * 2);
+          ctx.fillStyle = anneaux[i];
+          ctx.fill();
+        }
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(30,20,8,0.45)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (c.type === "doree") {
+          // Étincelles
+          ctx.fillStyle = "rgba(255,240,190,0.9)";
+          var scintillement = 0.6 + 0.4 * Math.sin(horloge / 130 + c.phase);
+          for (var s = 0; s < 4; s++) {
+            var a = c.phase + s * Math.PI / 2 + horloge / 700;
+            var sx = Math.cos(a) * r * 1.12, sy = Math.sin(a) * r * 1.12;
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.1 * scintillement, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.restore();
+      }
+      function dessinerEtoile(c, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(c.x, c.y);
+        // Tige
+        ctx.fillStyle = "#5a3d1e";
+        ctx.fillRect(-2.5, c.r * 0.55, 5, railY(c.rang) - c.y - c.r * 0.4);
+        if (c.etat === "tombe") ctx.rotate(c.angle);
+        else ctx.rotate(Math.sin(horloge / 420 + c.phase) * 0.22);
+        var r = c.r;
+        // Étoile à 5 branches : dorée, bordure rouge, centre brillant
+        ctx.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var rayonPointe = i % 2 === 0 ? r : r * 0.48;
+          var a = -Math.PI / 2 + i * Math.PI / 5;
+          var px = Math.cos(a) * rayonPointe, py = Math.sin(a) * rayonPointe;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#f4b942";
+        ctx.fill();
+        ctx.strokeStyle = "#b62f26";
+        ctx.lineWidth = Math.max(2, r * 0.09);
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        // Cœur de l'étoile : le cercle central — c'est LUI, et lui seul,
+        // qui rapporte les 150 points quand on le touche.
+        var pulse = 0.75 + 0.25 * Math.sin(horloge / 160 + c.phase);
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.45, 0, Math.PI * 2);
+        ctx.fillStyle = "#fff3c4";
+        ctx.fill();
+        ctx.strokeStyle = "#b62f26";
+        ctx.lineWidth = Math.max(1.6, r * 0.07);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.18 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = "#f4b942";
+        ctx.fill();
+        // Étincelles aux pointes
+        ctx.fillStyle = "rgba(255,240,190,0.95)";
+        for (var s = 0; s < 5; s++) {
+          var as = -Math.PI / 2 + s * (Math.PI * 2 / 5) + horloge / 900;
+          ctx.beginPath();
+          ctx.arc(Math.cos(as) * r * 1.18, Math.sin(as) * r * 1.18, 1.8 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      function dessinerBonhomme(c, alpha) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(c.x, c.y);
+        if (c.etat === "tombe") ctx.rotate(c.angle);
+        var r = c.r;
+        ctx.fillStyle = "#5a3d1e";
+        ctx.fillRect(-2.5, r * 0.6, 5, railY(c.rang) - c.y - r * 0.45);
+        // Bras
+        ctx.strokeStyle = "#6b4a26";
+        ctx.lineWidth = Math.max(2, r * 0.07);
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.35, r * 0.28); ctx.lineTo(-r * 0.85, r * 0.02);
+        ctx.moveTo(r * 0.35, r * 0.28); ctx.lineTo(r * 0.85, -r * 0.08);
+        ctx.stroke();
+        // Corps et tête
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(0, r * 0.38, r * 0.58, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.4, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(120,150,190,0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, r * 0.38, r * 0.58, 0, Math.PI * 2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -r * 0.42, r * 0.4, 0, Math.PI * 2); ctx.stroke();
+        // Foulard
+        ctx.fillStyle = "#d43a2f";
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.08, r * 0.4, r * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillRect(r * 0.14, -r * 0.08, r * 0.16, r * 0.34);
+        // Yeux et boutons
+        ctx.fillStyle = "#22314f";
+        ctx.beginPath(); ctx.arc(-r * 0.14, -r * 0.46, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(r * 0.14, -r * 0.46, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, r * 0.22, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, r * 0.48, r * 0.05, 0, Math.PI * 2); ctx.fill();
+        // Carotte
+        ctx.fillStyle = "#f08c2e";
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.05, -r * 0.36);
+        ctx.lineTo(r * 0.34, -r * 0.3);
+        ctx.lineTo(-r * 0.05, -r * 0.24);
+        ctx.closePath(); ctx.fill();
+        // Chapeau
+        ctx.fillStyle = "#22314f";
+        ctx.fillRect(-r * 0.46, -r * 0.86, r * 0.92, r * 0.1);
+        ctx.fillRect(-r * 0.3, -r * 1.14, r * 0.6, r * 0.3);
+        ctx.restore();
+      }
+
+      function dessiner() {
+        // Ciel
+        var grad = ctx.createLinearGradient(0, 0, 0, H);
+        grad.addColorStop(0, "#0d2247");
+        grad.addColorStop(0.6, "#0a1a36");
+        grad.addColorStop(1, "#081426");
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Lune
+        ctx.save();
+        ctx.fillStyle = "rgba(230,240,255,0.16)";
+        ctx.beginPath(); ctx.arc(W - 74, 66, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#e8eef7";
+        ctx.beginPath(); ctx.arc(W - 74, 66, 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(160,180,210,0.5)";
+        ctx.beginPath(); ctx.arc(W - 81, 60, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W - 66, 72, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        // Sapins au loin
+        ctx.fillStyle = "#0a1830";
+        var baseSapins = H - GEO.sol + 6;
+        for (var sx = -10; sx < W + 30; sx += 46) {
+          var hauteur = 44 + ((sx * 37) % 23);
+          ctx.beginPath();
+          ctx.moveTo(sx, baseSapins);
+          ctx.lineTo(sx + 16, baseSapins - hauteur);
+          ctx.lineTo(sx + 32, baseSapins);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Bandes des rangées + rails
+        for (var rang = 0; rang < 3; rang++) {
+          var y0 = GEO.guirlande + GEO.rangH * rang;
+          ctx.fillStyle = rang % 2 ? "rgba(255,255,255,0.028)" : "rgba(255,255,255,0.05)";
+          ctx.fillRect(0, y0, W, GEO.rangH);
+          // Rail en bois
+          ctx.fillStyle = "#4a341f";
+          ctx.fillRect(0, railY(rang), W, 5);
+          ctx.fillStyle = "rgba(255,255,255,0.13)";
+          ctx.fillRect(0, railY(rang), W, 1.5);
+        }
+
+        // Sol enneigé
+        ctx.fillStyle = "#dcebf7";
+        ctx.fillRect(0, H - GEO.sol, W, GEO.sol);
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(W * 0.22, H - GEO.sol + 4, W * 0.3, 10, 0, 0, Math.PI * 2);
+        ctx.ellipse(W * 0.75, H - GEO.sol + 5, W * 0.34, 12, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cibles
+        for (var i = 0; i < cibles.length; i++) {
+          var c = cibles[i];
+          var alpha = c.etat === "tombe" ? Math.max(0, 1 - c.tTombe / 0.42) : 1;
+          if (c.type === "bonhomme") dessinerBonhomme(c, alpha);
+          else if (c.type === "etoile") dessinerEtoile(c, alpha);
+          else dessinerCibleNormale(c, alpha);
+        }
+
+        // Guirlande de lumières
+        dessinerGuirlande();
+
+        // Éclats de tir
+        for (var e = eclats.length - 1; e >= 0; e--) {
+          var ec = eclats[e];
+          var p = ec.t / 0.09;
+          if (p >= 1) { eclats.splice(e, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = 1 - p;
+          ctx.fillStyle = "#ffd97a";
+          ctx.translate(ec.x, ec.y);
+          for (var b = 0; b < 6; b++) {
+            ctx.rotate(Math.PI / 3);
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(3.2, -1.6);
+            ctx.lineTo(13 + p * 9, 0);
+            ctx.lineTo(3.2, 1.6);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // Textes flottants
+        ctx.textAlign = "center";
+        for (var t = textes.length - 1; t >= 0; t--) {
+          var tx = textes[t];
+          var duree = 0.95;
+          var pr = tx.t / duree;
+          if (pr >= 1) { textes.splice(t, 1); continue; }
+          ctx.save();
+          ctx.globalAlpha = pr < 0.7 ? 1 : 1 - (pr - 0.7) / 0.3;
+          ctx.font = (tx.gros ? "700 30px" : "700 22px") + " Fredoka, sans-serif";
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = "rgba(5,12,26,0.75)";
+          var yy = tx.y - pr * 44;
+          ctx.strokeText(tx.texte, tx.x, yy);
+          ctx.fillStyle = tx.couleur;
+          ctx.fillText(tx.texte, tx.x, yy);
+          ctx.restore();
+        }
+
+        // Neige
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        for (var f = 0; f < flocons.length; f++) {
+          var fl = flocons[f];
+          ctx.globalAlpha = 0.35 + (fl.r / 2.7) * 0.55;
+          ctx.beginPath();
+          ctx.arc(fl.x, fl.y, fl.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // Bannière de niveau
+        if (banniere) {
+          var bp = banniere.t / 1.7;
+          if (bp >= 1) banniere = null;
+          else {
+            var a = bp < 0.15 ? bp / 0.15 : (bp > 0.75 ? (1 - bp) / 0.25 : 1);
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, a);
+            ctx.textAlign = "center";
+            ctx.font = "700 44px Fredoka, sans-serif";
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = "rgba(5,12,26,0.8)";
+            ctx.strokeText(banniere.texte, W / 2, H / 2 - 8);
+            ctx.fillStyle = "#ffd97a";
+            ctx.fillText(banniere.texte, W / 2, H / 2 - 8);
+            ctx.font = "800 19px Nunito, sans-serif";
+            ctx.lineWidth = 5;
+            ctx.strokeText(banniere.sous, W / 2, H / 2 + 24);
+            ctx.fillStyle = "#fdf6e0";
+            ctx.fillText(banniere.sous, W / 2, H / 2 + 24);
+            ctx.restore();
+          }
+        }
+
+        // Viseur
+        if (etat === "jeu" && viseur.visible) {
+          var vr = 15 + viseur.recul * 7;
+          ctx.save();
+          ctx.strokeStyle = "#ff5a47";
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(viseur.x, viseur.y, vr, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          var g = vr + 4, l = 9;
+          ctx.moveTo(viseur.x - g - l, viseur.y); ctx.lineTo(viseur.x - g, viseur.y);
+          ctx.moveTo(viseur.x + g, viseur.y); ctx.lineTo(viseur.x + g + l, viseur.y);
+          ctx.moveTo(viseur.x, viseur.y - g - l); ctx.lineTo(viseur.x, viseur.y - g);
+          ctx.moveTo(viseur.x, viseur.y + g); ctx.lineTo(viseur.x, viseur.y + g + l);
+          ctx.stroke();
+          ctx.fillStyle = "#ff5a47";
+          ctx.beginPath(); ctx.arc(viseur.x, viseur.y, 2.2, 0, Math.PI * 2); ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      var COULEURS_LUMIERES = ["#ff5a47", "#ffd166", "#6ee7a0", "#6ec3ff", "#ff9de2"];
+      function dessinerGuirlande() {
+        var nbFils = 2;
+        for (var fil = 0; fil < nbFils; fil++) {
+          var yBase = 8 + fil * 20;
+          var affaissement = 15 - fil * 4;
+          ctx.strokeStyle = "rgba(10,18,34,0.85)";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (var x = 0; x <= W; x += 14) {
+            var yy = yBase + Math.sin(x / W * Math.PI * 3 + fil) * affaissement * 0.4 + (x % 160) / 160 * affaissement * 0.5;
+            if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+          }
+          ctx.stroke();
+          var pas = 34;
+          for (var bx = 17 + fil * 13; bx < W; bx += pas) {
+            var by = yBase + Math.sin(bx / W * Math.PI * 3 + fil) * affaissement * 0.4 + (bx % 160) / 160 * affaissement * 0.5;
+            var couleur = COULEURS_LUMIERES[(bx / pas + fil * 2) % COULEURS_LUMIERES.length | 0];
+            var halo = 0.55 + 0.3 * Math.sin(horloge / 320 + bx);
+            ctx.save();
+            ctx.fillStyle = couleur;
+            ctx.globalAlpha = 0.22 * halo;
+            ctx.beginPath(); ctx.arc(bx, by + 7, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+            ctx.beginPath(); ctx.ellipse(bx, by + 7, 4.4, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(255,255,255,0.75)";
+            ctx.beginPath(); ctx.ellipse(bx - 1.3, by + 4.6, 1.4, 2.2, -0.4, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+
+      /* ================= Boucle principale ================= */
+      var dernierInstant = null;
+      function boucle(instant) {
+        requestAnimationFrame(boucle);
+        if (dernierInstant === null) dernierInstant = instant;
+        var dt = Math.min(0.05, (instant - dernierInstant) / 1000);
+        dernierInstant = instant;
+        horloge += dt * 1000;
+
+        // Neige (toujours animée)
+        for (var f = 0; f < flocons.length; f++) {
+          var fl = flocons[f];
+          fl.y += fl.v * dt;
+          fl.x += Math.sin(horloge / 1000 * fl.vd + fl.derive) * 12 * dt;
+          if (fl.y > H + 4) { fl.y = -4; fl.x = Math.random() * W; }
+        }
+
+        if (etat === "jeu") {
+          tempsRestant -= dt;
+          if (tempsRestant <= 0) {
+            tempsRestant = 0;
+            majHUD();
+            finDuTemps();
+          } else {
+            majHUD();
+          }
+        }
+        majCibles(dt);
+        for (var t = 0; t < textes.length; t++) textes[t].t += dt;
+        for (var e = 0; e < eclats.length; e++) eclats[e].t += dt;
+        if (banniere) banniere.t += dt;
+        if (viseur.recul > 0) viseur.recul = Math.max(0, viseur.recul - dt * 6);
+
+        dessiner();
+      }
+
+      /* ================= Entrées ================= */
+      function positionPointeur(ev) {
+        var rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      }
+      canvas.addEventListener("pointermove", function (ev) {
+        var p = positionPointeur(ev);
+        viseur.x = p.x; viseur.y = p.y; viseur.visible = true;
+      });
+      canvas.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault();
+        initAudio();
+        var p = positionPointeur(ev);
+        tirer(p.x, p.y);
+      });
+      canvas.addEventListener("pointerleave", function () { viseur.visible = false; });
+
+      document.getElementById("btn-jouer").addEventListener("click", function () {
+        initAudio();
+        demarrerPartie();
+      });
+      el.btnSon.addEventListener("click", function () {
+        sonActif = !sonActif;
+        el.btnSon.textContent = sonActif ? "Son : activé" : "Son : coupé";
+        el.btnSon.setAttribute("aria-pressed", sonActif ? "true" : "false");
+        if (sonActif) { initAudio(); bip(880, 0.08, "sine", 0.12); }
+      });
+
+      window.addEventListener("resize", redimensionner);
+
+      /* ================= Démarrage ================= */
+      redimensionner();
+      peuplerNiveau(); // décor animé derrière l'écran d'accueil
+      majHUD();
+      requestAnimationFrame(boucle);
+    </script>
+  </body>
+</html>
