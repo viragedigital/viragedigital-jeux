@@ -1,0 +1,491 @@
+{
+  "jeu": "Apprendre les échecs avec le prof Garry",
+  "voix": "avocado_v2:MAI_03",
+  "langue": "fr",
+  "genereLe": "2026-12-31",
+  "nbRepliques": 59,
+  "repliques": [
+    {
+      "fichier": "audio/signature-1.mp3",
+      "categorie": "signature",
+      "categorieJeu": "bon",
+      "texte": "Bon coup, je suis surpris",
+      "octets": 65252,
+      "dureeSecondes": 2.76
+    },
+    {
+      "fichier": "audio/signature-2.mp3",
+      "categorie": "signature",
+      "categorieJeu": "dame",
+      "texte": "Tu m'ouvres la voie sur ta dame, direct, trop facile",
+      "octets": 87140,
+      "dureeSecondes": 4.12
+    },
+    {
+      "fichier": "audio/signature-3.mp3",
+      "categorie": "signature",
+      "categorieJeu": "signature",
+      "texte": "Je pense pas que tu vas me battre",
+      "octets": 51812,
+      "dureeSecondes": 1.92,
+      "note": "Phrase signature autonome (dans le jeu, elle est intégrée à ouverture[0])."
+    },
+    {
+      "fichier": "audio/signature-4.mp3",
+      "categorie": "signature",
+      "categorieJeu": "signature",
+      "texte": "Si je veux, je finis la partie en 5 coups",
+      "octets": 67940,
+      "dureeSecondes": 2.92,
+      "note": "Phrase signature autonome (dans le jeu, intégrée à ouverture[2] et gaffe[10], aussi générés)."
+    },
+    {
+      "fichier": "audio/signature-5.mp3",
+      "categorie": "signature",
+      "categorieJeu": "condescendance",
+      "texte": "Bel essai pour un novice.",
+      "octets": 61412,
+      "dureeSecondes": 2.52
+    },
+    {
+      "fichier": "audio/signature-6.mp3",
+      "categorie": "signature",
+      "categorieJeu": "roque",
+      "texte": "Ah, ce move-là, je l'ai vu venir.",
+      "octets": 67172,
+      "dureeSecondes": 2.88
+    },
+    {
+      "fichier": "audio/signature-7.mp3",
+      "categorie": "signature",
+      "categorieJeu": "serie",
+      "texte": "Wow, tu t'améliores, tu as déjoué ma défensive.",
+      "octets": 77540,
+      "dureeSecondes": 3.52
+    },
+    {
+      "fichier": "audio/ouverture-1.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "Bienvenue à ma table. Je pense pas que tu vas me battre, mais je te laisse quand même essayer.",
+      "octets": 103652,
+      "dureeSecondes": 5.16
+    },
+    {
+      "fichier": "audio/ouverture-2.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "Installe-toi confortablement : la leçon commence, et les leçons, ici, ça se paie en pièces perdues.",
+      "octets": 128612,
+      "dureeSecondes": 6.72
+    },
+    {
+      "fichier": "audio/ouverture-3.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "Si je veux, je finis la partie en 5 coups. Mais je vais être gentil : je vais te laisser souffrir un peu plus longtemps.",
+      "octets": 135908,
+      "dureeSecondes": 7.16
+    },
+    {
+      "fichier": "audio/ouverture-4.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "On va voir ce que tu as dans le ventre. Mon petit doigt me dit que ce ne sera pas long.",
+      "octets": 101732,
+      "dureeSecondes": 5.04
+    },
+    {
+      "fichier": "audio/ouverture-5.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "Une nouvelle partie, une nouvelle leçon. La première est gratuite : ne donne jamais tes pièces pour rien.",
+      "octets": 126692,
+      "dureeSecondes": 6.6
+    },
+    {
+      "fichier": "audio/ouverture-6.mp3",
+      "categorie": "ouverture",
+      "categorieJeu": "ouverture",
+      "texte": "J'espère que tu as fait tes devoirs, parce que l'examen commence dès ton premier coup.",
+      "octets": 105572,
+      "dureeSecondes": 5.28
+    },
+    {
+      "fichier": "audio/vantardise-1.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Ah, un nouvel élève ! Rassure-toi, tout le monde perd contre moi la première fois. Et la deuxième. Et les autres aussi.",
+      "octets": 147428,
+      "dureeSecondes": 7.88
+    },
+    {
+      "fichier": "audio/vantardise-2.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Tu as devant toi le meilleur professeur que tu ne pourras jamais battre. Joue, je regarde.",
+      "octets": 113252,
+      "dureeSecondes": 5.76
+    },
+    {
+      "fichier": "audio/vantardise-3.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Je te préviens tout de suite : je suis mauvais perdant uniquement parce que je ne perds jamais.",
+      "octets": 107492,
+      "dureeSecondes": 5.4
+    },
+    {
+      "fichier": "audio/vantardise-4.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Prends ton temps, réfléchis bien… de toute façon, je sais déjà comment ça va finir.",
+      "octets": 103268,
+      "dureeSecondes": 5.12
+    },
+    {
+      "fichier": "audio/vantardise-5.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Allez, montre-moi ton plus beau coup d'ouverture. Je promets de ne pas rire… trop fort.",
+      "octets": 113252,
+      "dureeSecondes": 5.76
+    },
+    {
+      "fichier": "audio/vantardise-6.mp3",
+      "categorie": "vantardise",
+      "categorieJeu": "ouverture",
+      "texte": "Entre nous, tu peux abandonner tout de suite et m'épargner l'effort. Non ? Comme tu veux.",
+      "octets": 111332,
+      "dureeSecondes": 5.64
+    },
+    {
+      "fichier": "audio/bon-1.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "Bon coup ! Solide, sensé, sans fioritures inutiles. C'est comme ça qu'on progresse.",
+      "octets": 110948,
+      "dureeSecondes": 5.6
+    },
+    {
+      "fichier": "audio/bon-2.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "Bien joué : tu as choisi la sécurité et l'efficacité, et c'est rarement une mauvaise idée.",
+      "octets": 111332,
+      "dureeSecondes": 5.64
+    },
+    {
+      "fichier": "audio/bon-3.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "C'est un bon coup, propre et logique. Je m'attendais à pire, je te l'avoue.",
+      "octets": 94052,
+      "dureeSecondes": 4.56
+    },
+    {
+      "fichier": "audio/bon-4.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "Tu as fait le bon choix. Continue à empiler les bons choix, c'est comme ça qu'on gagne.",
+      "octets": 109028,
+      "dureeSecondes": 5.48
+    },
+    {
+      "fichier": "audio/bon-5.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "Pas mal du tout : ta position s'améliore et la mienne ne s'améliore pas. Bien vu.",
+      "octets": 106340,
+      "dureeSecondes": 5.32
+    },
+    {
+      "fichier": "audio/bon-6.mp3",
+      "categorie": "bon",
+      "categorieJeu": "bon",
+      "texte": "Voilà un coup raisonnable et bien calculé. Mon enseignement fait son effet, on dirait.",
+      "octets": 109412,
+      "dureeSecondes": 5.52
+    },
+    {
+      "fichier": "audio/imprecis-1.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Hmm, c'est imprécis. Tu avais mieux sous la main, et ton coup laisse passer une belle occasion.",
+      "octets": 117092,
+      "dureeSecondes": 6.0
+    },
+    {
+      "fichier": "audio/imprecis-2.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Pas faux, mais mou. Aux échecs, les coups mous se paient comptant, surtout contre moi.",
+      "octets": 107492,
+      "dureeSecondes": 5.4
+    },
+    {
+      "fichier": "audio/imprecis-3.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Tu as hésité entre deux idées et tu as choisi la moins bonne. La position méritait plus d'ambition.",
+      "octets": 121700,
+      "dureeSecondes": 6.28
+    },
+    {
+      "fichier": "audio/imprecis-4.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Ce coup perd un peu de temps, et le temps, sur un échiquier, c'est de l'or que tu me donnes.",
+      "octets": 109412,
+      "dureeSecondes": 5.52
+    },
+    {
+      "fichier": "audio/imprecis-5.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Il y avait un coup plus fort, juste là, sous tes yeux. Regarde mieux la prochaine fois.",
+      "octets": 99428,
+      "dureeSecondes": 4.88
+    },
+    {
+      "fichier": "audio/imprecis-6.mp3",
+      "categorie": "imprecis",
+      "categorieJeu": "imprecis",
+      "texte": "Ton coup n'est pas une erreur, c'est un petit cadeau déguisé. Et moi, j'adore les cadeaux.",
+      "octets": 117092,
+      "dureeSecondes": 6.0
+    },
+    {
+      "fichier": "audio/gaffe-1.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Oh là là… tu viens de faire une gaffe monumentale. Je vais savourer ça lentement.",
+      "octets": 110948,
+      "dureeSecondes": 5.6
+    },
+    {
+      "fichier": "audio/gaffe-2.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Une gaffe ! Une vraie, une belle, une énorme. Merci, tu viens de faire ma journée.",
+      "octets": 109412,
+      "dureeSecondes": 5.52
+    },
+    {
+      "fichier": "audio/gaffe-3.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Ce coup-là, je vais le raconter à mes autres élèves. Anonymement, ne t'inquiète pas. Enfin, presque.",
+      "octets": 130532,
+      "dureeSecondes": 6.84
+    },
+    {
+      "fichier": "audio/gaffe-4.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Tu appelles ça un coup ? Moi j'appelle ça un don, et je l'accepte avec le sourire.",
+      "octets": 97508,
+      "dureeSecondes": 4.76
+    },
+    {
+      "fichier": "audio/gaffe-5.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Gaffe majuscule. Si les échecs avaient un bêtisier, ton coup serait en page couverture.",
+      "octets": 116708,
+      "dureeSecondes": 5.96
+    },
+    {
+      "fichier": "audio/gaffe-6.mp3",
+      "categorie": "gaffe",
+      "categorieJeu": "gaffe",
+      "texte": "Si je veux, je finis la partie en 5 coups. Et après une gaffe pareille, l'envie me démange sérieusement.",
+      "octets": 122852,
+      "dureeSecondes": 6.36
+    },
+    {
+      "fichier": "audio/capture-1.mp3",
+      "categorie": "capture",
+      "categorieJeu": "capture",
+      "texte": "Belle capture ! Tu as pris ce qui t'appartenait, sans hésiter, comme un joueur qui sait compter.",
+      "octets": 112868,
+      "dureeSecondes": 5.72
+    },
+    {
+      "fichier": "audio/capture-2.mp3",
+      "categorie": "capture",
+      "categorieJeu": "capture",
+      "texte": "Voilà une prise propre et rentable. Tu commences à jouer comme quelqu'un qui respecte le matériel.",
+      "octets": 119012,
+      "dureeSecondes": 6.12
+    },
+    {
+      "fichier": "audio/capture-3.mp3",
+      "categorie": "capture",
+      "categorieJeu": "capture",
+      "texte": "Bien joué, cette capture améliore ta position et allège la mienne. Je n'aime pas ça du tout.",
+      "octets": 119012,
+      "dureeSecondes": 6.12
+    },
+    {
+      "fichier": "audio/capture-4.mp3",
+      "categorie": "capture",
+      "categorieJeu": "capture",
+      "texte": "Tu as vu la pièce en prise et tu l'as prise. Simple, efficace : c'est la base, et tu la maîtrises.",
+      "octets": 124388,
+      "dureeSecondes": 6.44
+    },
+    {
+      "fichier": "audio/echec-1.mp3",
+      "categorie": "echec",
+      "categorieJeu": "echecDonne",
+      "texte": "Échec ! Tu oses attaquer mon roi. J'aime l'audace, même quand elle ne mène nulle part.",
+      "octets": 122468,
+      "dureeSecondes": 6.32
+    },
+    {
+      "fichier": "audio/echec-2.mp3",
+      "categorie": "echec",
+      "categorieJeu": "echecDonne",
+      "texte": "Tu me donnes échec, très bien. Maintenant regarde comment un roi se défend avec classe.",
+      "octets": 114788,
+      "dureeSecondes": 5.84
+    },
+    {
+      "fichier": "audio/echec-3.mp3",
+      "categorie": "echec",
+      "categorieJeu": "echecDonne",
+      "texte": "Un échec contre moi, c'est un événement rare. Profite de la sensation, elle ne durera pas.",
+      "octets": 115172,
+      "dureeSecondes": 5.88
+    },
+    {
+      "fichier": "audio/echec-4.mp3",
+      "categorie": "echec",
+      "categorieJeu": "echecDonne",
+      "texte": "Tu as trouvé un échec, bravo. Les échecs qui ne mènent pas au mat sont juste des salutations polies.",
+      "octets": 126692,
+      "dureeSecondes": 6.6
+    },
+    {
+      "fichier": "audio/victoire-1.mp3",
+      "categorie": "victoire",
+      "categorieJeu": "victoireJoueur",
+      "texte": "Ok, tu m'as battu, bravo. On se reprend au niveau 2 quand tu veux.",
+      "octets": 87908,
+      "dureeSecondes": 4.16,
+      "gabarit": "Ok, tu m'as battu, bravo. On se reprend au niveau {N} quand tu veux.",
+      "niveauSuivant": 2
+    },
+    {
+      "fichier": "audio/victoire-2.mp3",
+      "categorie": "victoire",
+      "categorieJeu": "victoireJoueur",
+      "texte": "Tu m'as battu à ce niveau, je le reconnais de mauvaise grâce. Au niveau 3, par contre, ce sera une autre histoire.",
+      "octets": 138980,
+      "dureeSecondes": 7.36,
+      "gabarit": "Tu m'as battu à ce niveau, je le reconnais de mauvaise grâce. Au niveau {N}, par contre, ce sera une autre histoire.",
+      "niveauSuivant": 3
+    },
+    {
+      "fichier": "audio/victoire-3.mp3",
+      "categorie": "victoire",
+      "categorieJeu": "victoireJoueur",
+      "texte": "Victoire pour toi, félicitations. Ne t'endors pas sur tes lauriers : le niveau 4 t'attend, et moi aussi.",
+      "octets": 133220,
+      "dureeSecondes": 7.0,
+      "gabarit": "Victoire pour toi, félicitations. Ne t'endors pas sur tes lauriers : le niveau {N} t'attend, et moi aussi.",
+      "niveauSuivant": 4
+    },
+    {
+      "fichier": "audio/victoire-4.mp3",
+      "categorie": "victoire",
+      "categorieJeu": "victoireJoueur",
+      "texte": "D'accord, d'accord, tu as gagné. Profite-en bien, parce qu'au niveau 5, je ne te ferai aucun cadeau.",
+      "octets": 120548,
+      "dureeSecondes": 6.2,
+      "gabarit": "D'accord, d'accord, tu as gagné. Profite-en bien, parce qu'au niveau {N}, je ne te ferai aucun cadeau.",
+      "niveauSuivant": 5
+    },
+    {
+      "fichier": "audio/defaite-1.mp3",
+      "categorie": "defaite",
+      "categorieJeu": "victoireProf",
+      "texte": "Et voilà, je gagne, comme prévu dès le premier coup. Retourne pratiquer au même niveau, on se revoit quand tu seras prêt.",
+      "octets": 126308,
+      "dureeSecondes": 6.56
+    },
+    {
+      "fichier": "audio/defaite-2.mp3",
+      "categorie": "defaite",
+      "categorieJeu": "victoireProf",
+      "texte": "Victoire pour le prof. Tu as eu de bons moments, mais les bons moments ne suffisent pas contre moi.",
+      "octets": 112100,
+      "dureeSecondes": 5.68
+    },
+    {
+      "fichier": "audio/defaite-3.mp3",
+      "categorie": "defaite",
+      "categorieJeu": "victoireProf",
+      "texte": "Je remporte la partie, sans surprise. La surprise serait que tu reviennes plus fort : je t'attends au même niveau.",
+      "octets": 132452,
+      "dureeSecondes": 6.96
+    },
+    {
+      "fichier": "audio/defaite-4.mp3",
+      "categorie": "defaite",
+      "categorieJeu": "victoireProf",
+      "texte": "Mat, ou abandon de ta position : dans les deux cas, la leçon est la même. Pratique encore un peu à ce niveau.",
+      "octets": 130148,
+      "dureeSecondes": 6.8
+    },
+    {
+      "fichier": "audio/mat-1.mp3",
+      "categorie": "mat",
+      "categorieJeu": "matManque",
+      "texte": "Tu avais un mat en main, là, juste là… et tu l'as laissé filer entre tes doigts.",
+      "octets": 100580,
+      "dureeSecondes": 4.96
+    },
+    {
+      "fichier": "audio/mat-2.mp3",
+      "categorie": "mat",
+      "categorieJeu": "matManque",
+      "texte": "Il y avait mat. MAT. Tu pouvais terminer la partie, et tu as choisi de continuer à me faire plaisir.",
+      "octets": 146660,
+      "dureeSecondes": 7.84
+    },
+    {
+      "fichier": "audio/mat-3.mp3",
+      "categorie": "mat",
+      "categorieJeu": "matManque",
+      "texte": "Un mat manqué, c'est la plus cruelle des leçons. Cherche mieux : la victoire te tendait les bras.",
+      "octets": 118628,
+      "dureeSecondes": 6.08
+    },
+    {
+      "fichier": "audio/serie-1.mp3",
+      "categorie": "serie",
+      "categorieJeu": "serie",
+      "texte": "Trois bons coups de suite… d'accord, là je suis sincèrement impressionné. Tu as déjoué ma défensive.",
+      "octets": 128228,
+      "dureeSecondes": 6.68
+    },
+    {
+      "fichier": "audio/serie-2.mp3",
+      "categorie": "serie",
+      "categorieJeu": "serie",
+      "texte": "Je vais te dire quelque chose que je dis rarement : tu joues vraiment bien, en ce moment. Continue.",
+      "octets": 119012,
+      "dureeSecondes": 6.12
+    },
+    {
+      "fichier": "audio/serie-3.mp3",
+      "categorie": "serie",
+      "categorieJeu": "serie",
+      "texte": "Cette série de bons coups, ce n'est plus de la chance. C'est du progrès, du vrai, et je le vois.",
+      "octets": 103652,
+      "dureeSecondes": 5.16
+    }
+  ]
+}
