@@ -1,0 +1,2319 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Apprendre les échecs avec le prof Garry</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700;800&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+    </style>
+    <style>
+      :root{
+        --bg:#0d130f;
+        --bg-grad-1:#1a2b20;
+        --bg-grad-2:#0a0f0c;
+        --panel:#16241b;
+        --panel-2:#1d2f23;
+        --panel-border:#33503c;
+        --ink:#f2ecdd;
+        --ink-soft:#c9c2ab;
+        --ink-mute:#93a08f;
+        --gold:#d9a441;
+        --gold-soft:#b98a2f;
+        --accent:#7fb069;
+        --danger:#e4572e;
+        --sq-light:#ecdcb9;
+        --sq-dark:#4e7a58;
+        --sq-dark-2:#446e4f;
+        --frame-1:#5a3d26;
+        --frame-2:#3c2716;
+        --frame-edge:#7d5a36;
+        --bubble:#f6efdb;
+        --bubble-ink:#2a2118;
+        --chip-brilliant:#8e44ad;
+        --chip-great:#2471a3;
+        --chip-good:#1e8449;
+        --chip-ok:#7d6608;
+        --chip-bad:#ca6f1e;
+        --chip-blunder:#c0392b;
+        --shadow:0 18px 50px rgba(0,0,0,.5);
+        --radius:18px;
+      }
+      @media (prefers-color-scheme: light){
+        :root{
+          --bg:#efe9da;
+          --bg-grad-1:#f7f2e3;
+          --bg-grad-2:#e6ddc6;
+          --panel:#fffdf6;
+          --panel-2:#f6efdb;
+          --panel-border:#d8cba6;
+          --ink:#2a2118;
+          --ink-soft:#5c5340;
+          --ink-mute:#8a7f63;
+          --bubble:#20392a;
+          --bubble-ink:#f6efdb;
+          --shadow:0 18px 44px rgba(84,62,25,.25);
+        }
+      }
+      *{ box-sizing:border-box; }
+      html,body{ margin:0; padding:0; }
+      body{
+        font-family:"Jost", system-ui, -apple-system, "Segoe UI", sans-serif;
+        color:var(--ink);
+        background:
+          radial-gradient(1100px 620px at 18% -10%, var(--bg-grad-1) 0%, transparent 60%),
+          radial-gradient(900px 700px at 105% 110%, var(--bg-grad-1) 0%, transparent 55%),
+          linear-gradient(160deg, var(--bg-grad-1), var(--bg-grad-2) 70%);
+        background-color:var(--bg);
+        min-height:100vh;
+      }
+      .app{ max-width:1240px; margin:0 auto; padding:18px 16px 30px; }
+      .layout{
+        display:grid; grid-template-columns:minmax(0,1fr) 336px; gap:22px; align-items:start;
+      }
+      @media (max-width:920px){
+        .layout{ grid-template-columns:1fr; }
+        .app{ padding:12px 10px 26px; }
+      }
+
+      /* ---------- Status row ---------- */
+      .status-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+      .turn-pill{
+        display:inline-flex; align-items:center; gap:9px;
+        background:var(--panel); border:1px solid var(--panel-border);
+        padding:8px 16px 8px 10px; border-radius:999px; font-weight:600; font-size:1.02rem;
+        box-shadow:0 4px 14px rgba(0,0,0,.25);
+      }
+      .turn-dot{ width:22px; height:22px; border-radius:50%; border:2px solid rgba(0,0,0,.35);
+        background:radial-gradient(circle at 35% 30%, #ffffff, #cfc7ae);
+        box-shadow:inset 0 -3px 5px rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.3); }
+      .turn-dot.black{ background:radial-gradient(circle at 35% 30%, #6b6b6b, #101010); }
+      .status-note{ color:var(--ink-mute); font-size:.95rem; }
+      .check-badge{
+        display:none; background:var(--danger); color:#fff; font-weight:700; letter-spacing:.04em;
+        padding:6px 12px; border-radius:999px; font-size:.85rem; text-transform:uppercase;
+        box-shadow:0 4px 12px rgba(228,87,46,.45);
+      }
+      .check-badge.on{ display:inline-block; animation:pulse 1s ease-in-out infinite; }
+      @keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.07);} }
+
+      /* ---------- Board ---------- */
+      .board-row{ display:flex; gap:12px; align-items:stretch; }
+      .evalbar{
+        width:20px; border-radius:10px; background:#151312; position:relative; overflow:hidden;
+        border:1px solid rgba(0,0,0,.55); box-shadow:inset 0 2px 8px rgba(0,0,0,.7), 0 4px 12px rgba(0,0,0,.3);
+        flex:none;
+      }
+      .evalfill{
+        position:absolute; left:0; right:0; bottom:0; height:50%;
+        background:linear-gradient(180deg,#fdfaf0,#ddd3b4);
+        transition:height .7s cubic-bezier(.22,.8,.3,1);
+      }
+      .evalbar .evalnum{
+        position:absolute; left:50%; transform:translateX(-50%) rotate(180deg); writing-mode:vertical-rl;
+        bottom:6px; font-size:.62rem; font-weight:700; color:#191919; letter-spacing:.05em; z-index:2;
+      }
+      .evalbar.flipped .evalfill{ top:0; bottom:auto; }
+      @media (max-width:560px){ .evalbar{ width:14px; } .evalbar .evalnum{ display:none; } }
+
+      .board-frame{
+        flex:1; max-width:780px; margin:0 auto; width:100%;
+        background:linear-gradient(145deg, var(--frame-1), var(--frame-2) 60%, var(--frame-1));
+        border:1px solid var(--frame-edge);
+        border-radius:16px; padding:clamp(10px, 2.2vw, 18px);
+        box-shadow:var(--shadow), inset 0 1px 0 rgba(255,235,200,.25), inset 0 -2px 6px rgba(0,0,0,.5);
+      }
+      .board{
+        position:relative; width:100%; aspect-ratio:1/1; border-radius:8px; overflow:hidden;
+        container-type:inline-size;
+        box-shadow:inset 0 0 0 2px rgba(0,0,0,.35), inset 0 4px 18px rgba(0,0,0,.35);
+        touch-action:manipulation; user-select:none; -webkit-user-select:none;
+      }
+      .layer{ position:absolute; inset:0; }
+      .cells{ display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); }
+      .cell{ position:relative; }
+      .cell.light{ background:linear-gradient(145deg, #f2e5c3, var(--sq-light) 55%, #e2d0a4); }
+      .cell.dark{ background:linear-gradient(145deg, #5c8a66, var(--sq-dark) 55%, var(--sq-dark-2)); }
+      .cell.lastmove::before{ content:""; position:absolute; inset:0; background:rgba(255,196,0,.38); }
+      .cell.selected::before{ content:""; position:absolute; inset:0; background:rgba(255,170,0,.5); box-shadow:inset 0 0 0 3px rgba(160,95,0,.65); }
+      .cell.incheck::before{ content:""; position:absolute; inset:0;
+        background:radial-gradient(circle, rgba(255,60,30,.85) 25%, rgba(255,60,30,.35) 62%, transparent 78%); }
+      .coord{ position:absolute; font-size:2.7cqw; font-weight:700; opacity:.85; pointer-events:none; line-height:1; }
+      .coord.file{ right:4%; bottom:3%; }
+      .coord.rank{ left:4%; top:3%; }
+      .cell.light .coord{ color:#7d6a3f; }
+      .cell.dark .coord{ color:#dcebd2; }
+
+      .dots{ pointer-events:none; }
+      .dot{ position:absolute; width:12.5%; height:12.5%; }
+      .dot::after{ content:""; position:absolute; inset:36%; border-radius:50%;
+        background:rgba(20,40,20,.32); box-shadow:inset 0 1px 3px rgba(0,0,0,.35); }
+      .dot.capture::after{ inset:4%; background:transparent; border:1.15cqw solid rgba(20,40,20,.35); }
+
+      .piece{
+        position:absolute; left:0; top:0; width:12.5%; height:12.5%;
+        display:grid; place-items:center;
+        font-family:"Segoe UI Symbol","Noto Sans Symbols 2","DejaVu Sans",sans-serif;
+        font-size:9.6cqw; line-height:1; pointer-events:none;
+        transition:transform .3s cubic-bezier(.25,.9,.3,1.05), opacity .25s ease;
+        will-change:transform;
+      }
+      .piece.w{
+        color:#f8f3e2;
+        text-shadow:
+          -1px -1px 0 #3a3125, 1px -1px 0 #3a3125, -1px 1px 0 #3a3125, 1px 1px 0 #3a3125,
+          0 2px 0 #3a3125, 0 4px 6px rgba(0,0,0,.45), 0 9px 14px rgba(0,0,0,.3);
+      }
+      .piece.b{
+        color:#1d1a17;
+        text-shadow:
+          -1px -1px 0 #d8cba6, 1px -1px 0 #d8cba6, -1px 1px 0 #d8cba6, 1px 1px 0 #d8cba6,
+          0 2px 0 rgba(216,203,166,.6), 0 4px 6px rgba(0,0,0,.5), 0 9px 14px rgba(0,0,0,.35);
+      }
+      .piece.captured-fx{ transition:transform .3s ease, opacity .3s ease; }
+      .hits{ display:grid; grid-template-columns:repeat(8,1fr); grid-template-rows:repeat(8,1fr); }
+      .hit{ background:transparent; border:0; margin:0; padding:0; cursor:pointer; border-radius:0; min-height:0; }
+      .hit:focus-visible{ outline:3px solid var(--gold); outline-offset:-3px; }
+      .board.locked .hit{ cursor:default; }
+
+      .end-overlay{
+        position:absolute; inset:0; display:none; place-items:center; text-align:center;
+        background:rgba(10,16,12,.72); backdrop-filter:blur(3px); z-index:6; padding:20px;
+      }
+      .end-overlay.on{ display:grid; animation:fadein .45s ease; }
+      @keyframes fadein{ from{ opacity:0;} to{ opacity:1;} }
+      .end-card h2{ font-family:"Playfair Display",serif; font-size:clamp(1.7rem,6cqw,2.6rem); margin:0 0 8px; color:#f6efdb; }
+      .end-card p{ color:#d9d2ba; margin:0 0 18px; font-size:1.05rem; }
+      .promo{
+        position:absolute; inset:0; display:none; place-items:center; z-index:7;
+        background:rgba(10,16,12,.6); backdrop-filter:blur(2px);
+      }
+      .promo.on{ display:grid; }
+      .promo-box{ background:var(--panel); border:1px solid var(--panel-border); border-radius:14px; padding:16px; text-align:center; box-shadow:var(--shadow); }
+      .promo-box p{ margin:0 0 10px; font-weight:600; color:var(--ink); }
+      .promo-choices{ display:flex; gap:8px; }
+      .promo-choices button{
+        font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif; font-size:2rem; line-height:1;
+        width:58px; height:58px; border-radius:12px; border:1px solid var(--panel-border);
+        background:var(--panel-2); color:var(--ink); cursor:pointer;
+      }
+      .promo-choices button:hover{ border-color:var(--gold); transform:translateY(-2px); }
+
+      /* ---------- Panel / cards ---------- */
+      .panel{ display:flex; flex-direction:column; gap:16px; }
+      .card{
+        background:linear-gradient(170deg, var(--panel-2), var(--panel));
+        border:1px solid var(--panel-border); border-radius:var(--radius);
+        padding:16px 18px; box-shadow:0 10px 26px rgba(0,0,0,.28);
+      }
+      .card h3{
+        margin:0 0 10px; font-size:.82rem; letter-spacing:.14em; text-transform:uppercase;
+        color:var(--ink-mute); font-weight:700;
+      }
+
+      /* Coach */
+      .coach{ position:relative; overflow:hidden; }
+      .coach::before{ content:""; position:absolute; inset:0 0 auto 0; height:4px;
+        background:linear-gradient(90deg, var(--gold), transparent 70%); }
+      .coach-head{ display:flex; align-items:center; gap:13px; margin-bottom:12px; }
+      .avatar{
+        width:58px; height:58px; flex:none; border-radius:50%;
+        display:grid; place-items:center;
+        background:radial-gradient(circle at 32% 28%, #3c5a45, #16281c 75%);
+        border:2px solid var(--gold);
+        box-shadow:0 6px 16px rgba(0,0,0,.4), inset 0 2px 5px rgba(255,255,255,.15);
+        font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif;
+        font-size:2rem; color:#e9d9a8;
+        text-shadow:0 2px 3px rgba(0,0,0,.6);
+      }
+      .avatar.thinking{ animation:bob 0.9s ease-in-out infinite; }
+      @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-3px);} }
+      .coach-name{ font-family:"Playfair Display",serif; font-size:1.28rem; font-weight:700; line-height:1.1; }
+      .coach-sub{ color:var(--ink-mute); font-size:.88rem; }
+      .bubble{
+        position:relative; background:var(--bubble); color:var(--bubble-ink);
+        border-radius:14px; padding:13px 15px; font-size:1.06rem; line-height:1.45;
+        box-shadow:0 6px 16px rgba(0,0,0,.25);
+      }
+      .bubble::before{
+        content:""; position:absolute; top:-9px; left:34px; width:18px; height:18px;
+        background:var(--bubble); transform:rotate(45deg); border-radius:3px;
+      }
+      .bubble.pop{ animation:bubblepop .35s cubic-bezier(.2,1.4,.4,1); }
+      @keyframes bubblepop{ from{ transform:scale(.94) translateY(4px); opacity:.4;} to{ transform:scale(1) translateY(0); opacity:1;} }
+      .quality-chip{
+        display:none; margin-top:11px; color:#fff; font-weight:700; font-size:.82rem;
+        padding:5px 12px; border-radius:999px; letter-spacing:.03em;
+      }
+      .quality-chip.on{ display:inline-block; }
+      .thinking-dots{ display:none; margin-top:10px; color:var(--ink-mute); font-size:.9rem; }
+      .thinking-dots.on{ display:block; }
+      .thinking-dots i{ font-style:normal; animation:blink 1.2s infinite; display:inline-block; }
+      .thinking-dots i:nth-child(2){ animation-delay:.2s; } .thinking-dots i:nth-child(3){ animation-delay:.4s; }
+      @keyframes blink{ 0%,60%,100%{ opacity:.2;} 30%{ opacity:1;} }
+
+      /* Levels */
+      .level-grid{ display:grid; grid-template-columns:repeat(10,1fr); gap:5px; }
+      .level-btn{
+        border:1px solid var(--panel-border); background:var(--panel); color:var(--ink-soft);
+        border-radius:10px; font-weight:700; font-size:.95rem; cursor:pointer; padding:6px 0;
+        transition:all .15s ease; min-height:38px;
+      }
+      .level-btn:hover{ border-color:var(--gold); color:var(--ink); transform:translateY(-1px); }
+      .level-btn.active{
+        background:linear-gradient(160deg, #e9b954, var(--gold-soft)); color:#241a05; border-color:#8a6420;
+        box-shadow:0 4px 12px rgba(217,164,65,.4);
+      }
+      .level-info{ margin-top:11px; display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; }
+      .level-name{ font-family:"Playfair Display",serif; font-size:1.2rem; font-weight:700; }
+      .level-desc{ color:var(--ink-mute); font-size:.92rem; }
+
+      /* Controls */
+      .seg{ display:flex; background:var(--panel); border:1px solid var(--panel-border); border-radius:12px; overflow:hidden; margin-bottom:11px; }
+      .seg button{
+        flex:1; background:transparent; border:0; color:var(--ink-soft); font-weight:600; cursor:pointer;
+        padding:9px 6px; font-size:.98rem; font-family:inherit;
+      }
+      .seg button.active{ background:linear-gradient(160deg,#e9b954,var(--gold-soft)); color:#241a05; }
+      .btn{
+        display:inline-flex; align-items:center; justify-content:center; gap:8px;
+        border-radius:12px; border:1px solid var(--panel-border); cursor:pointer;
+        background:var(--panel); color:var(--ink); font-weight:600; font-size:.98rem;
+        padding:10px 14px; font-family:inherit; transition:all .15s ease; min-height:44px;
+      }
+      .btn:hover{ border-color:var(--gold); transform:translateY(-1px); }
+      .btn:active{ transform:translateY(0); }
+      .btn.primary{ background:linear-gradient(160deg,#e9b954,var(--gold-soft)); color:#241a05; border-color:#8a6420; box-shadow:0 5px 14px rgba(217,164,65,.35); }
+      .btn.danger:hover{ border-color:var(--danger); color:var(--danger); }
+      .btn:disabled{ opacity:.45; cursor:default; transform:none; }
+      .btn-row{ display:flex; gap:9px; flex-wrap:wrap; }
+      .btn-row .btn{ flex:1; }
+
+      /* Toolbar — contrôles compacts sous l'échiquier */
+      .toolbar{
+        margin-top:14px; max-width:780px; margin-left:auto; margin-right:auto;
+        background:linear-gradient(170deg, var(--panel-2), var(--panel));
+        border:1px solid var(--panel-border); border-radius:14px;
+        padding:10px 12px; box-shadow:0 6px 18px rgba(0,0,0,.22);
+        display:flex; flex-direction:column; gap:8px;
+      }
+      .toolbar-row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+      .toolbar .seg{ margin-bottom:0; flex:1 1 240px; }
+      .toolbar .seg button{ padding:7px 6px; font-size:.92rem; min-height:36px; }
+      .tbtn{
+        display:inline-flex; align-items:center; justify-content:center; gap:6px;
+        border-radius:10px; border:1px solid var(--panel-border); cursor:pointer;
+        background:var(--panel); color:var(--ink); font-weight:600; font-size:.9rem;
+        padding:7px 12px; font-family:inherit; transition:all .15s ease; min-height:36px;
+        flex:1 1 auto; white-space:nowrap;
+      }
+      .tbtn:hover{ border-color:var(--gold); transform:translateY(-1px); }
+      .tbtn:active{ transform:translateY(0); }
+      .tbtn.primary{ background:linear-gradient(160deg,#e9b954,var(--gold-soft)); color:#241a05; border-color:#8a6420; box-shadow:0 4px 10px rgba(217,164,65,.3); flex:1 1 auto; }
+      .tbtn.danger:hover{ border-color:var(--danger); color:var(--danger); }
+      .tbtn:disabled{ opacity:.45; cursor:default; transform:none; }
+
+      /* Sections repliables (Prises / Coups) — fermées par défaut */
+      .extras{ margin-top:12px; max-width:780px; margin-left:auto; margin-right:auto; display:flex; flex-direction:column; gap:10px; }
+      .fold{
+        background:linear-gradient(170deg, var(--panel-2), var(--panel));
+        border:1px solid var(--panel-border); border-radius:14px;
+        box-shadow:0 6px 18px rgba(0,0,0,.2); overflow:hidden;
+      }
+      .fold > summary{
+        list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px;
+        padding:11px 16px; font-size:.82rem; letter-spacing:.14em; text-transform:uppercase;
+        color:var(--ink-mute); font-weight:700; user-select:none; min-height:2.25rem;
+      }
+      .fold > summary::-webkit-details-marker{ display:none; }
+      .fold > summary::after{ content:"▸"; margin-left:auto; font-size:1rem; letter-spacing:0; transition:transform .2s ease; color:var(--gold); }
+      .fold[open] > summary::after{ transform:rotate(90deg); }
+      .fold > summary:hover{ color:var(--ink); }
+      .fold-body{ padding:2px 16px 14px; }
+
+      /* Niveaux — version compacte */
+      .levels-card{ padding:13px 16px; }
+      .levels-card h3{ margin-bottom:8px; }
+      .levels-card .level-info{ margin-top:9px; }
+      .levels-card .level-name{ font-size:1.05rem; }
+      .levels-card .level-desc{ font-size:.88rem; }
+
+      /* Captured */
+      .cap-line{ display:flex; align-items:center; gap:8px; min-height:30px; flex-wrap:wrap; }
+      .cap-line + .cap-line{ margin-top:5px; }
+      .cap-label{ font-size:.86rem; color:var(--ink-mute); width:86px; flex:none; }
+      .cap-pieces{ font-family:"Segoe UI Symbol","Noto Sans Symbols 2",sans-serif; font-size:1.25rem; letter-spacing:1px; line-height:1; }
+      .cap-pieces .cw{ color:#f8f3e2; text-shadow:-1px -1px 0 #3a3125,1px -1px 0 #3a3125,-1px 1px 0 #3a3125,1px 1px 0 #3a3125,0 2px 3px rgba(0,0,0,.4); }
+      .cap-pieces .cb{ color:#211d19; text-shadow:-1px -1px 0 rgba(216,203,166,.8),1px -1px 0 rgba(216,203,166,.8),-1px 1px 0 rgba(216,203,166,.8),1px 1px 0 rgba(216,203,166,.8),0 2px 3px rgba(0,0,0,.35); }
+      @media (prefers-color-scheme: light){
+        .cap-pieces .cb{ color:#211d19; text-shadow:0 1px 2px rgba(0,0,0,.3); }
+        .cap-pieces .cw{ color:#f8f3e2; text-shadow:-1px -1px 0 #3a3125,1px -1px 0 #3a3125,-1px 1px 0 #3a3125,1px 1px 0 #3a3125; }
+      }
+      .cap-diff{ font-weight:700; color:var(--gold); font-size:.92rem; }
+
+      /* History — carte visible dans la colonne de droite, sous les niveaux */
+      .history-card{ padding:13px 16px; }
+      .moveHistory-list{
+        max-height:300px; overflow:auto; display:grid; grid-template-columns:34px 1fr 1fr;
+        gap:3px 10px; font-size:1rem; align-content:start; padding-right:4px;
+      }
+      .moveHistory-list .num{ color:var(--ink-mute); text-align:right; font-weight:600; }
+      .moveHistory-list .mv{ padding:2px 8px; border-radius:7px; font-weight:500; white-space:nowrap; }
+      .moveHistory-list .mv.latest{ background:rgba(217,164,65,.22); box-shadow:inset 0 0 0 1px rgba(217,164,65,.5); }
+      .moveHistory-empty{ color:var(--ink-mute); font-size:.95rem; grid-column:1 / -1; }
+
+      .foot-note{ color:var(--ink-mute); font-size:.85rem; text-align:center; margin-top:18px; }
+      @media (prefers-reduced-motion: reduce){
+        .piece{ transition:none; }
+        .bubble.pop, .check-badge.on, .avatar.thinking{ animation:none; }
+        .evalfill{ transition:none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <main class="layout">
+        <section class="board-area" aria-label="Échiquier">
+          <div class="status-row">
+            <span class="turn-pill"><span class="turn-dot" id="turnDot"></span><span id="turnText">À toi de jouer</span></span>
+            <span class="check-badge" id="checkBadge">Échec</span>
+            <span class="status-note" id="statusNote">Tu joues les Blancs · Niveau 3</span>
+          </div>
+          <div class="board-row">
+            <div class="evalbar" id="evalbar" aria-hidden="true"><div class="evalfill" id="evalfill"></div><span class="evalnum" id="evalnum"></span></div>
+            <div class="board-frame">
+              <div class="board" id="board">
+                <div class="layer cells" id="cells"></div>
+                <div class="layer dots" id="dots"></div>
+                <div class="layer" id="pieces"></div>
+                <div class="layer" id="fx"></div>
+                <div class="layer hits" id="hits"></div>
+                <div class="promo" id="promo">
+                  <div class="promo-box">
+                    <p>Promotion ! Choisis ta pièce :</p>
+                    <div class="promo-choices" id="promoChoices"></div>
+                  </div>
+                </div>
+                <div class="end-overlay" id="endOverlay">
+                  <div class="end-card">
+                    <h2 id="endTitle">Échec et mat</h2>
+                    <p id="endText"></p>
+                    <div class="btn-row" style="justify-content:center;">
+                      <button class="btn primary" id="endRestart" type="button">Rejouer ce niveau</button>
+                      <button class="btn" id="endNextLevel" type="button" style="display:none;">Niveau suivant →</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="toolbar" aria-label="Contrôles de la partie">
+            <div class="toolbar-row">
+              <div class="seg" role="group" aria-label="Choisir ta couleur">
+                <button type="button" id="playWhite" class="active">♔ Jouer les Blancs</button>
+                <button type="button" id="playBlack">♚ Jouer les Noirs</button>
+              </div>
+              <button class="tbtn primary" id="newGame" type="button">Nouvelle partie</button>
+              <button class="tbtn" id="undoBtn" type="button">↩ Annuler</button>
+            </div>
+            <div class="toolbar-row">
+              <button class="tbtn" id="hintBtn" type="button">💡 Indice</button>
+              <button class="tbtn" id="flipBtn" type="button">⇅ Retourner</button>
+              <button class="tbtn" id="voiceBtn" type="button">🗣️ Voix</button>
+              <button class="tbtn" id="soundBtn" type="button">🔊 Son</button>
+              <button class="tbtn danger" id="resignBtn" type="button">Abandonner</button>
+            </div>
+          </div>
+          <div class="extras">
+            <details class="fold">
+              <summary>Prises</summary>
+              <div class="fold-body">
+                <div class="cap-line"><span class="cap-label">Tu as pris</span><span class="cap-pieces" id="capByPlayer"></span></div>
+                <div class="cap-line"><span class="cap-label">Il t'a pris</span><span class="cap-pieces" id="capByCpu"></span><span class="cap-diff" id="capDiff"></span></div>
+              </div>
+            </details>
+          </div>
+        </section>
+
+        <aside class="panel">
+          <section class="card coach" aria-label="Commentaire du coach">
+            <div class="coach-head">
+              <div class="avatar" id="avatar">♞</div>
+              <div>
+                <div class="coach-name">Prof Garry</div>
+                <div class="coach-sub">Ton prof d'échecs, taquin à mort. Il commente chacun de tes coups et t'apprend pour vrai.</div>
+              </div>
+            </div>
+            <div class="bubble" id="bubble">Bienvenue à ma table. Je pense pas que tu vas me battre… mais installe-toi, joue ton premier coup, et je vais t'apprendre quelque chose. Les pions au centre, c'est toujours un bon départ.</div>
+            <span class="quality-chip" id="qualityChip"></span>
+            <div class="thinking-dots" id="thinkingDots">Prof Garry réfléchit<i>.</i><i>.</i><i>.</i></div>
+          </section>
+
+          <section class="card levels-card" aria-label="Niveau de difficulté">
+            <h3>Niveau de l'ordinateur</h3>
+            <div class="level-grid" id="levelGrid"></div>
+            <div class="level-info">
+              <span class="level-name" id="levelName">Amateur</span>
+              <span class="level-desc" id="levelDesc"></span>
+            </div>
+          </section>
+
+          <section class="card history-card" aria-label="Coups de la partie">
+            <h3>Coups de la partie</h3>
+            <div class="moveHistory-list" id="historyList"><span class="moveHistory-empty">Aucun coup pour l'instant.</span></div>
+          </section>
+
+        </aside>
+      </main>
+      <p class="foot-note">Règles complètes : roque, prise en passant, promotion, échec et mat, pat et nulle.</p>
+    </div>
+
+<script>
+"use strict";
+/* ============================================================
+   MOTEUR D'ÉCHECS — règles complètes
+   Plateau : tableau de 64, index = rang*8 + colonne.
+   rang 0 = rangée 1 (Blancs en bas), colonne 0 = a.
+   Pièces : 'PNBRQK' blanches, 'pnbrqk' noires, null = vide.
+   ============================================================ */
+var VAL = { p:100, n:320, b:330, r:500, q:900, k:0 };
+var GLYPH = { k:"♚", q:"♛", r:"♜", b:"♝", n:"♞", p:"♟" };
+var FR_LETTER = { k:"R", q:"D", r:"T", b:"F", n:"C", p:"" };
+var FR_NAME = { k:"roi", q:"dame", r:"tour", b:"fou", n:"cavalier", p:"pion" };
+var FR_NAME_ART = { k:"ton roi", q:"ta dame", r:"ta tour", b:"ton fou", n:"ton cavalier", p:"ton pion" };
+var FILES = "abcdefgh";
+var MATE = 100000;
+
+var PST = {
+  p:[0,0,0,0,0,0,0,0, 50,50,50,50,50,50,50,50, 10,10,20,30,30,20,10,10, 5,5,10,25,25,10,5,5, 0,0,0,20,20,0,0,0, 5,-5,-10,0,0,-10,-5,5, 5,10,10,-20,-20,10,10,5, 0,0,0,0,0,0,0,0],
+  n:[-50,-40,-30,-30,-30,-30,-40,-50, -40,-20,0,0,0,0,-20,-40, -30,0,10,15,15,10,0,-30, -30,5,15,20,20,15,5,-30, -30,0,15,20,20,15,0,-30, -30,5,10,15,15,10,5,-30, -40,-20,0,5,5,0,-20,-40, -50,-40,-30,-30,-30,-30,-40,-50],
+  b:[-20,-10,-10,-10,-10,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,10,10,5,0,-10, -10,5,5,10,10,5,5,-10, -10,0,10,10,10,10,0,-10, -10,10,10,10,10,10,10,-10, -10,5,0,0,0,0,5,-10, -20,-10,-10,-10,-10,-10,-10,-20],
+  r:[0,0,5,10,10,5,0,0, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, -5,0,0,0,0,0,0,-5, 0,0,0,5,5,0,0,0],
+  q:[-20,-10,-10,-5,-5,-10,-10,-20, -10,0,0,0,0,0,0,-10, -10,0,5,5,5,5,0,-10, -5,0,5,5,5,5,0,-5, 0,0,5,5,5,5,0,-5, -10,5,5,5,5,5,0,-10, -10,0,5,0,0,0,0,-10, -20,-10,-10,-5,-5,-10,-10,-20],
+  k:[-30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -30,-40,-40,-50,-50,-40,-40,-30, -20,-30,-30,-40,-40,-30,-30,-20, -10,-20,-20,-20,-20,-20,-20,-10, 20,20,0,0,0,0,20,20, 20,30,10,0,0,10,30,20]
+};
+var KNIGHT_D = [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]];
+var KING_D = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+var DIAG_D = [[-1,-1],[-1,1],[1,-1],[1,1]];
+var LINE_D = [[-1,0],[1,0],[0,-1],[0,1]];
+
+function isWhite(p){ return p && p === p.toUpperCase(); }
+function colorOf(p){ return isWhite(p) ? "w" : "b"; }
+function opp(c){ return c === "w" ? "b" : "w"; }
+function fileOf(s){ return s % 8; }
+function rankOf(s){ return (s / 8) | 0; }
+function sqName(s){ return FILES[fileOf(s)] + (rankOf(s) + 1); }
+
+function newState(){
+  var b = new Array(64).fill(null);
+  var back = ["r","n","b","q","k","b","n","r"];
+  for (var f = 0; f < 8; f++){
+    b[f] = back[f].toUpperCase(); b[8 + f] = "P";
+    b[48 + f] = "p"; b[56 + f] = back[f];
+  }
+  return { board:b, turn:"w", castling:{K:true,Q:true,k:true,q:true}, ep:-1, half:0, full:1, stack:[] };
+}
+function cloneFlags(S){ return {K:S.castling.K, Q:S.castling.Q, k:S.castling.k, q:S.castling.q}; }
+
+function isAttacked(S, sq, by){
+  var b = S.board, f = fileOf(sq), r = rankOf(sq), i, df, dr, nf, nr, p;
+  // pions
+  var pr = by === "w" ? r - 1 : r + 1;
+  if (pr >= 0 && pr < 8){
+    for (i = -1; i <= 1; i += 2){
+      nf = f + i; if (nf < 0 || nf > 7) continue;
+      p = b[pr * 8 + nf];
+      if (p && p.toLowerCase() === "p" && colorOf(p) === by) return true;
+    }
+  }
+  for (i = 0; i < 8; i++){
+    nf = f + KNIGHT_D[i][0]; nr = r + KNIGHT_D[i][1];
+    if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+    p = b[nr * 8 + nf];
+    if (p && p.toLowerCase() === "n" && colorOf(p) === by) return true;
+  }
+  for (i = 0; i < 8; i++){
+    nf = f + KING_D[i][0]; nr = r + KING_D[i][1];
+    if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+    p = b[nr * 8 + nf];
+    if (p && p.toLowerCase() === "k" && colorOf(p) === by) return true;
+  }
+  var dirs = [[DIAG_D,"bq"],[LINE_D,"rq"]];
+  for (var d = 0; d < 2; d++){
+    var list = dirs[d][0], kinds = dirs[d][1];
+    for (i = 0; i < 4; i++){
+      df = list[i][0]; dr = list[i][1]; nf = f + df; nr = r + dr;
+      while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8){
+        p = b[nr * 8 + nf];
+        if (p){
+          if (colorOf(p) === by && kinds.indexOf(p.toLowerCase()) >= 0) return true;
+          break;
+        }
+        nf += df; nr += dr;
+      }
+    }
+  }
+  return false;
+}
+function kingSq(S, c){
+  var target = c === "w" ? "K" : "k";
+  for (var i = 0; i < 64; i++) if (S.board[i] === target) return i;
+  return -1;
+}
+function inCheck(S, c){ return isAttacked(S, kingSq(S, c), opp(c)); }
+
+function genPseudo(S, c, capturesOnly){
+  var b = S.board, moves = [], s, p, t, f, r, i, df, dr, nf, nr;
+  for (s = 0; s < 64; s++){
+    p = b[s]; if (!p || colorOf(p) !== c) continue;
+    t = p.toLowerCase(); f = fileOf(s); r = rankOf(s);
+    if (t === "p"){
+      var dir = c === "w" ? 1 : -1, startRank = c === "w" ? 1 : 6, promoRank = c === "w" ? 7 : 0;
+      var one = s + dir * 8;
+      if (!capturesOnly && one >= 0 && one < 64 && !b[one]){
+        if (rankOf(one) === promoRank){
+          ["q","r","b","n"].forEach(function(pr){ moves.push({from:s,to:one,promo:pr}); });
+        } else {
+          moves.push({from:s,to:one});
+          var two = s + dir * 16;
+          if (r === startRank && !b[two]) moves.push({from:s,to:two,dbl:true});
+        }
+      }
+      for (i = -1; i <= 1; i += 2){
+        nf = f + i; nr = r + dir;
+        if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+        var tsq = nr * 8 + nf, tp = b[tsq];
+        if (tp && colorOf(tp) !== c){
+          if (nr === promoRank) ["q","r","b","n"].forEach(function(pr){ moves.push({from:s,to:tsq,promo:pr,capture:true}); });
+          else moves.push({from:s,to:tsq,capture:true});
+        } else if (tsq === S.ep){
+          moves.push({from:s,to:tsq,ep:true,capture:true});
+        }
+      }
+    } else if (t === "n" || t === "k"){
+      var D = t === "n" ? KNIGHT_D : KING_D;
+      for (i = 0; i < 8; i++){
+        nf = f + D[i][0]; nr = r + D[i][1];
+        if (nf < 0 || nf > 7 || nr < 0 || nr > 7) continue;
+        var q = b[nr * 8 + nf];
+        if (!q){ if (!capturesOnly) moves.push({from:s,to:nr * 8 + nf}); }
+        else if (colorOf(q) !== c) moves.push({from:s,to:nr * 8 + nf,capture:true});
+      }
+      if (t === "k" && !capturesOnly){
+        var home = c === "w" ? 4 : 60, enemy = opp(c);
+        if (s === home && !isAttacked(S, home, enemy)){
+          var ks = c === "w" ? "K" : "k", qs = c === "w" ? "Q" : "q";
+          if (S.castling[ks] && !b[home+1] && !b[home+2] && b[home+3] === (c === "w" ? "R" : "r")
+              && !isAttacked(S, home+1, enemy) && !isAttacked(S, home+2, enemy))
+            moves.push({from:s,to:home+2,castle:ks});
+          if (S.castling[qs] && !b[home-1] && !b[home-2] && !b[home-3] && b[home-4] === (c === "w" ? "R" : "r")
+              && !isAttacked(S, home-1, enemy) && !isAttacked(S, home-2, enemy))
+            moves.push({from:s,to:home-2,castle:qs});
+        }
+      }
+    } else {
+      var dirs2 = t === "b" ? DIAG_D : t === "r" ? LINE_D : KING_D;
+      for (i = 0; i < dirs2.length; i++){
+        df = dirs2[i][0]; dr = dirs2[i][1]; nf = f + df; nr = r + dr;
+        while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8){
+          var sq2 = nr * 8 + nf, q2 = b[sq2];
+          if (!q2){ if (!capturesOnly) moves.push({from:s,to:sq2}); }
+          else { if (colorOf(q2) !== c) moves.push({from:s,to:sq2,capture:true}); break; }
+          nf += df; nr += dr;
+        }
+      }
+    }
+  }
+  return moves;
+}
+
+function makeMove(S, m){
+  var b = S.board, piece = b[m.from], c = colorOf(piece);
+  var undo = { captured:null, capSq:-1, castling:cloneFlags(S), ep:S.ep, half:S.half, rookFrom:-1, rookTo:-1, rookPiece:null };
+  S.ep = -1;
+  if (m.ep){ undo.capSq = m.to + (c === "w" ? -8 : 8); undo.captured = b[undo.capSq]; b[undo.capSq] = null; }
+  else if (b[m.to]){ undo.captured = b[m.to]; undo.capSq = m.to; }
+  b[m.to] = m.promo ? (c === "w" ? m.promo.toUpperCase() : m.promo) : piece;
+  b[m.from] = null;
+  if (m.castle){
+    var home = c === "w" ? 0 : 56;
+    if (m.castle === "K" || m.castle === "k"){ undo.rookFrom = home + 7; undo.rookTo = home + 5; }
+    else { undo.rookFrom = home; undo.rookTo = home + 3; }
+    undo.rookPiece = b[undo.rookFrom]; b[undo.rookTo] = undo.rookPiece; b[undo.rookFrom] = null;
+  }
+  if (piece.toLowerCase() === "k"){ if (c === "w"){ S.castling.K = false; S.castling.Q = false; } else { S.castling.k = false; S.castling.q = false; } }
+  if (m.from === 0 || m.to === 0) S.castling.Q = false;
+  if (m.from === 7 || m.to === 7) S.castling.K = false;
+  if (m.from === 56 || m.to === 56) S.castling.q = false;
+  if (m.from === 63 || m.to === 63) S.castling.k = false;
+  if (m.dbl) S.ep = m.from + (c === "w" ? 8 : -8);
+  S.half = (piece.toLowerCase() === "p" || undo.captured) ? 0 : S.half + 1;
+  if (c === "b") S.full++;
+  S.turn = opp(c);
+  S.stack.push(undo);
+  return undo;
+}
+function unmakeMove(S, m){
+  var undo = S.stack.pop(), b = S.board, c = opp(S.turn);
+  S.turn = c;
+  if (c === "b") S.full--;
+  var piece = b[m.to];
+  if (m.promo) piece = c === "w" ? "P" : "p";
+  b[m.from] = piece; b[m.to] = null;
+  if (undo.rookFrom >= 0){ b[undo.rookFrom] = undo.rookPiece; b[undo.rookTo] = null; }
+  if (undo.captured) b[undo.capSq] = undo.captured;
+  S.castling = undo.castling; S.ep = undo.ep; S.half = undo.half;
+}
+function legalMoves(S, c){
+  var pseudo = genPseudo(S, c, false), out = [];
+  for (var i = 0; i < pseudo.length; i++){
+    makeMove(S, pseudo[i]);
+    if (!inCheck(S, c)) out.push(pseudo[i]);
+    unmakeMove(S, pseudo[i]);
+  }
+  return out;
+}
+function posKey(S){
+  var k = S.turn + "|";
+  for (var i = 0; i < 64; i++) k += S.board[i] || ".";
+  return k + "|" + (S.castling.K?"K":"") + (S.castling.Q?"Q":"") + (S.castling.k?"k":"") + (S.castling.q?"q":"") + "|" + S.ep;
+}
+function insufficientMaterial(S){
+  var rest = [];
+  for (var i = 0; i < 64; i++){ var p = S.board[i]; if (p && p.toLowerCase() !== "k") rest.push({p:p.toLowerCase(), sq:i}); }
+  if (rest.length === 0) return true;
+  if (rest.length === 1) return rest[0].p === "b" || rest[0].p === "n";
+  if (rest.length === 2 && rest[0].p === "b" && rest[1].p === "b"){
+    return ((fileOf(rest[0].sq) + rankOf(rest[0].sq)) % 2) === ((fileOf(rest[1].sq) + rankOf(rest[1].sq)) % 2);
+  }
+  return false;
+}
+
+/* ---------- Évaluation + recherche (alpha-bêta) ---------- */
+function evaluate(S){
+  var score = 0, b = S.board;
+  for (var i = 0; i < 64; i++){
+    var p = b[i]; if (!p) continue;
+    var t = p.toLowerCase(), v = VAL[t];
+    var idx = isWhite(p) ? (7 - rankOf(i)) * 8 + fileOf(i) : rankOf(i) * 8 + fileOf(i);
+    v += PST[t][idx];
+    score += isWhite(p) ? v : -v;
+  }
+  return score; // relatif aux Blancs
+}
+function orderMoves(S, moves){
+  for (var i = 0; i < moves.length; i++){
+    var m = moves[i], s = 0;
+    if (m.capture){
+      var victim = m.ep ? "p" : (S.board[m.to] || "p").toLowerCase();
+      var attacker = (S.board[m.from] || "q").toLowerCase();
+      s = 10000 + VAL[victim] * 10 - VAL[attacker] / 10;
+    }
+    if (m.promo) s += 9000 + VAL[m.promo];
+    m._ord = s;
+  }
+  moves.sort(function(a, b2){ return b2._ord - a._ord; });
+}
+function qsearch(S, alpha, beta, ply){
+  var c = S.turn, sign = c === "w" ? 1 : -1;
+  var stand = sign * evaluate(S);
+  if (stand >= beta) return beta;
+  if (stand > alpha) alpha = stand;
+  if (ply > 6) return alpha;
+  var caps = genPseudo(S, c, true), legal = [];
+  for (var i = 0; i < caps.length; i++){
+    makeMove(S, caps[i]);
+    if (!inCheck(S, c)) legal.push(caps[i]);
+    unmakeMove(S, caps[i]);
+  }
+  orderMoves(S, legal);
+  for (i = 0; i < legal.length; i++){
+    makeMove(S, legal[i]);
+    var sc = -qsearch(S, -beta, -alpha, ply + 1);
+    unmakeMove(S, legal[i]);
+    if (sc >= beta) return beta;
+    if (sc > alpha) alpha = sc;
+  }
+  return alpha;
+}
+function negamax(S, depth, alpha, beta, ply, useQ){
+  if (S.half >= 100) return 0;
+  if (depth <= 0){
+    if (useQ) return qsearch(S, alpha, beta, ply);
+    return (S.turn === "w" ? 1 : -1) * evaluate(S);
+  }
+  var c = S.turn, moves = legalMoves(S, c);
+  if (moves.length === 0){
+    if (inCheck(S, c)) return -MATE + ply;
+    return 0;
+  }
+  orderMoves(S, moves);
+  var best = -Infinity;
+  for (var i = 0; i < moves.length; i++){
+    makeMove(S, moves[i]);
+    var sc = -negamax(S, depth - 1, -beta, -alpha, ply + 1, useQ);
+    unmakeMove(S, moves[i]);
+    if (sc > best) best = sc;
+    if (sc > alpha) alpha = sc;
+    if (alpha >= beta) break;
+  }
+  return best;
+}
+/* Recherche à la racine : retourne [{move, score}] du point de vue de S.turn, trié décroissant. */
+function rootSearch(S, depth, useQ){
+  var moves = legalMoves(S, S.turn), out = [];
+  orderMoves(S, moves);
+  var alpha = -Infinity;
+  for (var i = 0; i < moves.length; i++){
+    makeMove(S, moves[i]);
+    var sc = -negamax(S, depth - 1, -Infinity, Infinity, 1, useQ);
+    unmakeMove(S, moves[i]);
+    out.push({ move:moves[i], score:sc });
+    if (sc > alpha) alpha = sc;
+  }
+  out.sort(function(a, b){ return b.score - a.score; });
+  return out;
+}
+
+/* ---------- Notation algébrique (française) ---------- */
+function toSAN(S, m){
+  var piece = S.board[m.from], t = piece.toLowerCase(), c = colorOf(piece);
+  var san;
+  if (m.castle) san = (m.castle === "K" || m.castle === "k") ? "O-O" : "O-O-O";
+  else if (t === "p"){
+    san = m.capture ? FILES[fileOf(m.from)] + "x" + sqName(m.to) : sqName(m.to);
+    if (m.promo) san += "=" + FR_LETTER[m.promo];
+  } else {
+    san = FR_LETTER[t];
+    var others = legalMoves(S, c).filter(function(x){ return x.to === m.to && x.from !== m.from && (S.board[x.from] || "").toLowerCase() === t; });
+    if (others.length){
+      var sameFile = others.some(function(x){ return fileOf(x.from) === fileOf(m.from); });
+      var sameRank = others.some(function(x){ return rankOf(x.from) === rankOf(m.from); });
+      if (!sameFile) san += FILES[fileOf(m.from)];
+      else if (!sameRank) san += (rankOf(m.from) + 1);
+      else san += sqName(m.from);
+    }
+    if (m.capture) san += "x";
+    san += sqName(m.to);
+  }
+  makeMove(S, m);
+  if (inCheck(S, S.turn)) san += legalMoves(S, S.turn).length === 0 ? "#" : "+";
+  unmakeMove(S, m);
+  return san;
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   NIVEAUX DE L'ORDINATEUR (1 = débutant, 10 = pro)
+   ============================================================ */
+var LEVELS = [
+  { name:"Débutant",      desc:"Pour apprendre en douceur : il fait encore de grosses erreurs, mais plus à répétition.", depth:1, q:true,  noise:210, win:250 },
+  { name:"Apprenti",      desc:"Il connaît les règles et commence à voir les pièges simples.",       depth:2, q:true,  noise:150, win:180 },
+  { name:"Amateur",       desc:"Un vrai adversaire : il prend les pièces gratuites et punit les erreurs de base.", depth:2, q:true,  noise:42,  win:50  },
+  { name:"Joueur de club", desc:"Il calcule pour vrai et punit les imprécisions.",                 depth:3, q:true,  noise:46,  win:55  },
+  { name:"Confirmé",      desc:"Il punit la plupart des imprécisions.",               depth:3, q:true,  noise:34,  win:40  },
+  { name:"Avancé",        desc:"Il voit loin et laisse très peu passer.",                      depth:3, q:true,  noise:26,  win:30  },
+  { name:"Expert",        desc:"Les cadeaux se font rares à ce niveau.",              depth:3, q:true,  noise:22,  win:26  },
+  { name:"Maître",        desc:"Il ne laisse presque rien passer.",                   depth:3, q:true,  noise:20,  win:24  },
+  { name:"Grand maître", desc:"Chaque imprécision coûte très cher.",                 depth:4, q:true,  noise:15,  win:20  },
+  { name:"Pro",           desc:"Le prof à pleine puissance. Bonne chance.",           depth:4, q:true,  noise:0,   win:0   }
+];
+
+/* ============================================================
+   BANQUE DE COMMENTAIRES — Prof Garry, prof taquin à mort.
+   Chaque entrée est une phrase complète. {P} = la pièce visée,
+   {N} = le niveau suivant.
+   ============================================================ */
+var BANK = {
+ouverture: [
+  "Bienvenue à ma table. Je pense pas que tu vas me battre, mais je te laisse quand même essayer.",
+  "Installe-toi confortablement : la leçon commence, et les leçons, ici, ça se paie en pièces perdues.",
+  "Si je veux, je finis la partie en 5 coups. Mais je vais être gentil : je vais te laisser souffrir un peu plus longtemps.",
+  "Ah, un nouvel élève ! Rassure-toi, tout le monde perd contre moi la première fois. Et la deuxième. Et les autres aussi.",
+  "Tu as devant toi le meilleur professeur que tu ne pourras jamais battre. Joue, je regarde.",
+  "On va voir ce que tu as dans le ventre. Mon petit doigt me dit que ce ne sera pas long.",
+  "Je te préviens tout de suite : je suis mauvais perdant uniquement parce que je ne perds jamais.",
+  "Prends ton temps, réfléchis bien… de toute façon, je sais déjà comment ça va finir.",
+  "Une nouvelle partie, une nouvelle leçon. La première est gratuite : ne donne jamais tes pièces pour rien.",
+  "J'espère que tu as fait tes devoirs, parce que l'examen commence dès ton premier coup.",
+  "Allez, montre-moi ton plus beau coup d'ouverture. Je promets de ne pas rire… trop fort.",
+  "Entre nous, tu peux abandonner tout de suite et m'épargner l'effort. Non ? Comme tu veux."
+],
+brillant: [
+  "Oh… ce coup, on le voit seulement chez les pros. Je retire ce que j'ai dit, une seconde.",
+  "D'accord, je l'admets : ce coup-là était magnifique. Ne t'habitue pas à m'entendre dire ça.",
+  "Tu as trouvé LE coup, celui que je n'avais pas envie de voir. Mon chapeau bas, élève.",
+  "Voilà un coup de maître. Si je ne te connaissais pas, je croirais que tu as triché.",
+  "Précis, profond, élégant… tu es sûr que c'est bien toi qui as joué ça ?",
+  "Ce coup mérite d'être encadré. Dommage que je doive quand même te battre après.",
+  "Je suis obligé de le reconnaître : c'était le meilleur coup de la position, et de loin.",
+  "Un coup comme ça, ça se voit une fois par année dans ma classe. Profite de ton moment de gloire.",
+  "Tu viens de jouer comme quelqu'un qui comprend vraiment les échecs. Ça m'inquiète presque.",
+  "Splendide. Tu as vu plus loin que moi sur ce coup-là, et ça, ça n'arrive pas souvent.",
+  "Voilà exactement le genre de coup qui force le respect. Même le mien, c'est dire.",
+  "Ton coup était tellement beau que j'ai failli applaudir. Failli.",
+  "Calcul parfait, exécution parfaite. Tu commences à parler ma langue.",
+  "Si tu joues encore trois coups comme celui-là, je vais devoir me fâcher pour vrai.",
+  "Ce coup-là, je vais le montrer à mes autres élèves. Sans dire que c'est toi qui l'as trouvé, évidemment.",
+  "Remarquable. Tu viens de transformer une position ordinaire en véritable œuvre d'art."
+],
+excellent: [
+  "Excellent coup. Je suis presque déçu de ne pas pouvoir m'en moquer.",
+  "Très bien joué : tu as trouvé une des meilleures réponses possibles, et ça m'agace un peu.",
+  "Voilà un coup solide et intelligent. Tu progresses, c'est presque touchant.",
+  "Belle trouvaille ! Tu commences à voir les choses comme un vrai joueur d'échecs.",
+  "Ce coup-là est propre, précis, efficace. Je n'ai rien à redire, et ça me fait bizarre.",
+  "Tu as choisi la continuation la plus forte, ou presque. Mon respect grandit, lentement.",
+  "Joli ! Tu as amélioré ta position sans me donner la moindre prise. Bien joué.",
+  "C'est exactement le coup que j'aurais joué. À croire que mes leçons portent fruit.",
+  "Fort, très fort. Tu me forces à réfléchir sérieusement, et je déteste travailler.",
+  "Un coup d'excellente qualité. Continue comme ça et je vais devoir sortir mon vrai jeu.",
+  "Tu as repéré la ressource cachée de la position. Peu de joueurs l'auraient vue.",
+  "Bravo, c'est du beau travail : simple en apparence, redoutable en réalité.",
+  "Ce coup me met en difficulté, et tu sais très bien que je n'aime pas ça.",
+  "Impressionnant. Tu joues avec une maturité que je ne te connaissais pas.",
+  "Voilà un coup qui sent l'expérience. Tu as bien fait de prendre ton temps.",
+  "Je note ce coup dans mon carnet des belles choses. Il commence à se remplir, grâce à toi."
+],
+bon: [
+  "Bon coup, je suis surpris",
+  "Bon coup ! Solide, sensé, sans fioritures inutiles. C'est comme ça qu'on progresse.",
+  "Bien joué : tu as choisi la sécurité et l'efficacité, et c'est rarement une mauvaise idée.",
+  "C'est un bon coup, propre et logique. Je m'attendais à pire, je te l'avoue.",
+  "Tu as fait le bon choix. Continue à empiler les bons choix, c'est comme ça qu'on gagne.",
+  "Pas mal du tout : ta position s'améliore et la mienne ne s'améliore pas. Bien vu.",
+  "Voilà un coup raisonnable et bien calculé. Mon enseignement fait son effet, on dirait.",
+  "Bon coup. Tu as défendu ce qu'il fallait défendre, au bon moment.",
+  "J'aime ce que je vois : tu développes tes pièces et tu gardes la tête froide.",
+  "C'est correct, c'est même bon. Ne laisse pas le compliment te monter à la tête.",
+  "Tu as trouvé un coup sain qui ne me donne rien gratuitement. C'est exactement la leçon numéro un.",
+  "Bien joué, élève. Ce coup-là tient la route du début à la fin.",
+  "Tu as pris une bonne décision, et en plus tu l'as prise sans trembler. Bravo.",
+  "Voilà le genre de coup qui construit une victoire, lentement mais sûrement.",
+  "Bon réflexe ! Tu as vu le danger avant qu'il ne devienne un problème.",
+  "Je valide ce coup, et tu sais que mes validations ne se distribuent pas comme des bonbons."
+],
+correct: [
+  "Coup correct. Ni génial, ni mauvais : tu restes dans le droit chemin, sans éclat.",
+  "Ça se joue. Ce n'est pas le coup du siècle, mais ta position ne s'en plaint pas.",
+  "Raisonnable. Tu n'as rien brisé, ce qui, dans ton cas, est déjà une forme de progrès.",
+  "Un coup honnête. Les coups honnêtes ne gagnent pas les parties, mais ils ne les perdent pas non plus.",
+  "C'est acceptable. Mon meilleur élève aurait trouvé mieux, mais tu n'es pas mon meilleur élève.",
+  "Tu as joué la sécurité. Parfois c'est sage, parfois c'est juste de la prudence qui s'ennuie.",
+  "Rien à signaler : ni faute, ni étincelle. La position reste équilibrée, pour l'instant.",
+  "Ce coup fait le travail, sans plus. Comme un devoir rendu à l'heure, sans âme mais sans faute.",
+  "C'est du jeu propre, tranquille. J'attends le coup où tu oseras quelque chose.",
+  "Pas de casse, pas de miracle. On continue, et je garde les yeux ouverts.",
+  "Tu as maintenu l'équilibre. Sache que l'équilibre, contre moi, finit toujours par pencher de mon côté.",
+  "Un coup de manuel scolaire, chapitre un. Au moins, tu as lu le chapitre un.",
+  "Correct, sans imagination. Les échecs récompensent rarement ceux qui ne rêvent pas un peu.",
+  "Ça tient. Ce n'est pas brillant, mais c'est loin d'être une catastrophe, et je sais reconnaître ça."
+],
+condescendance: [
+  "Bel essai pour un novice.",
+  "C'était ambitieux, c'était courageux… et c'était à côté de la plaque, mais l'intention était jolie.",
+  "Tu as essayé quelque chose de grand, et le résultat est à la hauteur de ton expérience : charmant.",
+  "J'aime l'audace. Le coup, un peu moins, mais l'audace, vraiment, je l'aime beaucoup.",
+  "Tu vises le coup de génie, tu obtiens le coup de débutant. C'est le chemin de tout le monde, rassure-toi.",
+  "On sent l'idée derrière le coup. Elle était bonne, l'idée. C'est l'exécution qui a pris congé.",
+  "Pour quelqu'un qui apprend, ce n'est pas si mal. Pour quelqu'un qui veut me battre, c'est une autre histoire.",
+  "Tu as voulu jouer comme un champion, et tu as découvert pourquoi les champions s'entraînent des années.",
+  "C'est le genre de coup qu'on tente quand on se sent inspiré. L'inspiration, hélas, n'était pas au rendez-vous.",
+  "Je te donne un point pour le courage et zéro point pour le coup. Total de la classe : un point.",
+  "Tu as regardé la bonne direction, puis tu as marché dans l'autre. C'est un début, j'imagine.",
+  "L'idée méritait un meilleur sort, mais entre l'idée et le coup, il y a un monde que tu traverseras un jour."
+],
+imprecis: [
+  "Hmm, c'est imprécis. Tu avais mieux sous la main, et ton coup laisse passer une belle occasion.",
+  "Pas faux, mais mou. Aux échecs, les coups mous se paient comptant, surtout contre moi.",
+  "Tu as hésité entre deux idées et tu as choisi la moins bonne. La position méritait plus d'ambition.",
+  "Ce coup perd un peu de temps, et le temps, sur un échiquier, c'est de l'or que tu me donnes.",
+  "Il y avait un coup plus fort, juste là, sous tes yeux. Regarde mieux la prochaine fois.",
+  "Ton coup n'est pas une erreur, c'est un petit cadeau déguisé. Et moi, j'adore les cadeaux.",
+  "Tu joues un peu trop gentiment. Rappel : ton adversaire, c'est moi, pas un ami qu'on ménage.",
+  "L'idée se tient, mais l'ordre des coups compte énormément. Tu viens de le découvrir à tes dépens.",
+  "C'est imprécis : tu me laisses respirer alors que tu pouvais serrer la vis. Dommage pour toi.",
+  "Ton coup affaiblit légèrement ta position. Légèrement, mais je construis mes victoires sur des « légèrement ».",
+  "Tu as choisi la deuxième meilleure option. Contre un autre prof, ça passerait. Contre moi, non.",
+  "Il manquait un petit calcul de plus. Aux échecs, le « presque juste » est la cousine du faux.",
+  "Ce coup me rend la vie plus facile que prévu. Merci pour la collaboration, élève.",
+  "Tu laisses filer un avantage qui te tendait les bras. Les occasions perdues ne reviennent pas cogner."
+],
+erreur: [
+  "Là, c'est une erreur, et pas une petite. Regarde bien la position : tu vas comprendre très vite pourquoi.",
+  "Aïe. Ce coup me donne exactement ce que je cherchais. Tu es d'une générosité rare, aujourd'hui.",
+  "Erreur claire : tu viens de me céder du terrain que je n'aurais jamais pris tout seul.",
+  "Ton coup a un défaut énorme, et je vais prendre un malin plaisir à te le montrer.",
+  "Tu as joué sans vérifier les captures possibles. Erreur classique, erreur coûteuse.",
+  "Je vais être honnête : ce coup-là fait mal à ta position, et je ne vais pas faire semblant de ne pas le voir.",
+  "Tu viens de commettre l'erreur que je décris dans mon cours numéro trois. Tu sais, celui que tu n'as pas écouté.",
+  "Ce coup ouvre une brèche, et je suis du genre à passer par les brèches avec toute mon armée.",
+  "Erreur de calcul, erreur d'attention… peu importe le nom, le résultat sera le même : je vais en profiter.",
+  "Tu as surestimé ton coup et sous-estimé ma réponse. C'est exactement le piège dont je parle toujours.",
+  "Ton roi, tes pièces, ta position : tout vient de devenir plus fragile d'un seul coup. Impressionnant, dans le mauvais sens.",
+  "Je note cette erreur dans ton dossier. Il commence à être épais, ce dossier.",
+  "Ce n'était pas le moment de jouer vite. Les coups importants méritent qu'on s'y arrête vraiment.",
+  "Tu viens de transformer une position jouable en problème à résoudre. Bon courage, élève."
+],
+gaffe: [
+  "Oh là là… tu viens de faire une gaffe monumentale. Je vais savourer ça lentement.",
+  "Une gaffe ! Une vraie, une belle, une énorme. Merci, tu viens de faire ma journée.",
+  "Ce coup-là, je vais le raconter à mes autres élèves. Anonymement, ne t'inquiète pas. Enfin, presque.",
+  "Tu appelles ça un coup ? Moi j'appelle ça un don, et je l'accepte avec le sourire.",
+  "Gaffe majuscule. Si les échecs avaient un bêtisier, ton coup serait en page couverture.",
+  "Je devrais te facturer ce coup-là tellement il me rend service. C'est Noël avant le temps.",
+  "Tu viens de jeter ton avantage par la fenêtre, et la fenêtre était grande ouverte.",
+  "Magnifique désastre. Il faut un certain talent pour se faire aussi mal en un seul coup.",
+  "Ce coup est une catastrophe complète, et la plus belle partie, c'est que tu l'as joué tout seul.",
+  "Je n'ai même pas eu besoin de te piéger : tu t'es piégé toi-même, avec enthousiasme.",
+  "Si je veux, je finis la partie en 5 coups. Et après une gaffe pareille, l'envie me démange sérieusement.",
+  "Ton coup vient de changer le cours de la partie, et pas dans le sens que tu espérais.",
+  "On va faire une pause d'une seconde pour admirer l'ampleur de cette gaffe. Voilà, c'est fait, je continue de gagner.",
+  "C'est exactement pour des coups comme celui-là que je garde toujours un siège libre à ma table.",
+  "Tu viens de me donner la partie sur un plateau d'argent. J'accepte, évidemment, je suis poli.",
+  "Gaffe historique. Les grands maîtres font des erreurs, mais des comme celle-là, même eux rougiraient.",
+  "Je te confirme que ce coup était légal. Mauvais à pleurer, mais tout à fait légal.",
+  "Après un coup pareil, même ma patience de professeur a besoin d'une petite pause.",
+  "Tu as regardé la position, tu as réfléchi, et tu as choisi le pire coup disponible. C'est presque de l'art.",
+  "Cette gaffe va te coûter la partie, et la leçon vaut plus cher que la partie elle-même.",
+  "Je pourrais te laisser reprendre ton coup, mais les leçons qu'on retient sont celles qui font mal.",
+  "Ton coup m'a tellement surpris que j'ai dû vérifier deux fois que c'était bien à toi de jouer."
+],
+dame: [
+  "Tu m'ouvres la voie sur ta dame, direct, trop facile",
+  "Ta dame est en prise, élève. La pièce la plus précieuse de ton armée, offerte comme un bonbon.",
+  "Regarde ta dame : elle est attaquée et sans défense. Aux échecs, ça s'appelle un désastre annoncé.",
+  "Tu as laissé ta dame à découvert. Je ne sais pas si je dois rire ou te donner un devoir supplémentaire.",
+  "Ta dame tremble sur sa case. Encore un coup comme ça et je repars avec elle sous le bras.",
+  "La dame, c'est neuf pions de valeur. Neuf. Et tu la laisses traîner comme une vieille chaussette.",
+  "Attention à ta dame ! Enfin… trop tard pour elle, mais retiens la leçon pour la prochaine.",
+  "Tu viens d'exposer ta dame à toutes mes pièces. C'est courageux. C'est aussi complètement fou.",
+  "Je vois ta dame, elle voit ma pièce, et elle n'a nulle part où fuir. La suite s'écrit toute seule.",
+  "Exposer sa dame, c'est comme laisser les clés dans la voiture, moteur en marche, dans mon quartier."
+],
+ligneDame: [
+  "Tu viens de dégager la ligne qui mène droit à ta dame. Je n'ai plus qu'à suivre le chemin que tu m'as tracé.",
+  "En bougeant cette pièce, tu as ouvert la route vers ta dame. Merci pour les travaux publics, c'est très apprécié.",
+  "La voie est libre vers ta dame, et c'est toi qui as enlevé le barrage. Travail d'équipe remarquable.",
+  "Tu as déplacé le seul obstacle entre ma pièce et ta dame. Je vais en profiter avec gratitude.",
+  "Regarde la ligne que tu viens d'ouvrir : elle se termine exactement sur ta dame. Quelle coïncidence fâcheuse.",
+  "Ta pièce protégeait ta dame sans que tu le saches. Maintenant qu'elle est partie, tout le monde le sait.",
+  "Ouvrir une ligne vers sa propre dame, c'est une spécialité de mes élèves les plus distraits.",
+  "Le couloir est ouvert, ma pièce est prête, et ta dame est au bout. Je te laisse deviner la suite."
+],
+gratuite: [
+  "Tu viens de me donner {P} gratuitement. Gratuitement ! Je n'ai même pas eu à demander.",
+  "Regarde {P} : elle est attaquée et personne ne la défend. C'est ce qu'on appelle un cadeau.",
+  "Une pièce offerte sans raison, c'est ma définition d'une belle journée. Merci pour {P}.",
+  "Tu as oublié de protéger {P}. Aux échecs, une pièce non protégée est une pièce déjà perdue.",
+  "Je vais prendre {P}, et tu ne pourras rien récupérer en échange. C'est ça, une pièce donnée.",
+  "Avant de lâcher une pièce, demande-toi toujours qui la protège. Pour {P}, la réponse était : personne.",
+  "C'est généreux de ta part de me donner {P}. Mes autres élèves paient leurs leçons en argent, toi en pièces.",
+  "Une pièce en l'air, une pièce de moins pour toi. Compte avec moi : c'est comme ça qu'on perd les parties.",
+  "Tu as laissé {P} sans défense au milieu de mes troupes. Elle n'avait aucune chance, la pauvre.",
+  "Ce genre de don, je l'encadre. {P} va rejoindre ma collection de pièces offertes par mes élèves.",
+  "J'espère que {P} ne t'était pas trop chère, parce qu'elle change de camp dès mon prochain coup.",
+  "Leçon du jour : une pièce attaquée doit être protégée, déplacée, ou pleurée. Choisis mieux la prochaine fois."
+],
+echecDonne: [
+  "Échec ! Tu oses attaquer mon roi. J'aime l'audace, même quand elle ne mène nulle part.",
+  "Tu me donnes échec, très bien. Maintenant regarde comment un roi se défend avec classe.",
+  "Un échec contre moi, c'est un événement rare. Profite de la sensation, elle ne durera pas.",
+  "Tu as trouvé un échec, bravo. Les échecs qui ne mènent pas au mat sont juste des salutations polies.",
+  "Mon roi est en échec, et pourtant c'est toi qui devrais t'inquiéter de la suite.",
+  "Joli échec ! Il me force à bouger, et bouger, ça me donne des idées. Mauvaises idées, pour toi.",
+  "Tu cries « échec » comme si c'était la fin. Pour moi, c'est juste le début de ma contre-attaque.",
+  "Bien vu, cet échec était la bonne ressource au bon moment. Je suis obligé de le reconnaître.",
+  "Un échec bien placé vaut mieux que dix coups au hasard. Celui-là était bien placé, je l'admets.",
+  "Tu m'attaques frontalement, sans trembler. C'est exactement l'esprit que je veux voir chez mes élèves."
+],
+matManque: [
+  "Tu avais un mat en main, là, juste là… et tu l'as laissé filer entre tes doigts.",
+  "Il y avait mat. MAT. Tu pouvais terminer la partie, et tu as choisi de continuer à me faire plaisir.",
+  "Un mat manqué, c'est la plus cruelle des leçons. Cherche mieux : la victoire te tendait les bras.",
+  "Tu étais à un coup de me mater et de clore le débat. Un seul coup. Je respire encore, merci.",
+  "La combinaison gagnante existait, belle et nette. Tu es passé à côté comme on passe à côté d'un trésor.",
+  "Quand tu auras fini de t'en vouloir pour ce mat manqué, retiens ceci : calcule jusqu'au bout, toujours.",
+  "Je devrais être mat et je suis encore là, sourire aux lèvres. Merci pour la deuxième vie.",
+  "Le mat était dans la position, caché comme un œuf de Pâques. Tu repartiras bredouille, cette fois."
+],
+capture: [
+  "Belle capture ! Tu as pris ce qui t'appartenait, sans hésiter, comme un joueur qui sait compter.",
+  "Voilà une prise propre et rentable. Tu commences à jouer comme quelqu'un qui respecte le matériel.",
+  "Bien joué, cette capture améliore ta position et allège la mienne. Je n'aime pas ça du tout.",
+  "Tu as vu la pièce en prise et tu l'as prise. Simple, efficace : c'est la base, et tu la maîtrises.",
+  "Capture nette, sans bavure. Si tu continues à ramasser mes erreurs comme ça, je vais devoir me concentrer.",
+  "Excellent réflexe sur cette prise. Tu as transformé mon imprudence en avantage concret.",
+  "C'est exactement comme ça qu'on punit une pièce mal placée. Tu apprends vite, quand tu veux.",
+  "Jolie prise ! Tu récupères du matériel et de la confiance en même temps, c'est deux pour un.",
+  "Tu as capturé avec la bonne pièce, dans le bon ordre. Les détails comme ça font les bons joueurs.",
+  "Voilà une capture qui fait mal, et je ne parle pas que du matériel perdu.",
+  "Prise intelligente : tu gagnes la pièce et tu gardes l'initiative. Double peine pour moi.",
+  "Tu as flairé la pièce faible et tu l'as punie. C'est du travail de professionnel, élève."
+],
+roque: [
+  "Ah, ce move-là, je l'ai vu venir.",
+  "Le roque ! Le coup le plus prévisible de ton répertoire. Sage, oui, mais d'un prévisible…",
+  "Tu mets ton roi à l'abri, comme tous les manuels le conseillent. Je connais le manuel par cœur, figure-toi.",
+  "Roquer contre moi, c'est verrouiller la porte d'une maison dont j'ai déjà les clés. Mais joli geste, quand même.",
+  "Petit roque, grande prudence. Ton roi se cache ; mes pièces, elles, savent où le trouver.",
+  "Tu as roqué exactement quand je m'y attendais. Un jour, tu vas me surprendre, mais ce jour n'est pas arrivé.",
+  "Le roque est un bon réflexe : roi en sécurité, tour en jeu. Je l'enseigne moi-même, alors je ne peux pas trop m'en moquer.",
+  "Ton roi se met à l'abri pendant que ta tour entre dans la danse. Classique, propre… et tellement prévisible."
+],
+promotion: [
+  "Une promotion ! Ton pion a traversé tout l'échiquier pour devenir une dame. Même moi, je dois saluer l'exploit.",
+  "Ton pion est promu, toutes mes félicitations à lui. Il a mieux réussi sa carrière que bien de tes autres pièces.",
+  "Une nouvelle dame entre en jeu. La partie vient de changer de visage, et le tien s'illumine, je le vois.",
+  "Promouvoir un pion, c'est la récompense des patients. Tu as été patient, pour une fois, et ça paie.",
+  "Ton petit pion est devenu une dame. C'est beau, c'est mérité, et c'est très embêtant pour moi.",
+  "Voilà une promotion qui arrive au bon moment. Je vais devoir redoubler de vigilance, quelle corvée."
+],
+serie: [
+  "Wow, tu t'améliores, tu as déjoué ma défensive.",
+  "Trois bons coups de suite… d'accord, là je suis sincèrement impressionné. Tu as déjoué ma défensive.",
+  "Je vais te dire quelque chose que je dis rarement : tu joues vraiment bien, en ce moment. Continue.",
+  "Cette série de bons coups, ce n'est plus de la chance. C'est du progrès, du vrai, et je le vois.",
+  "Tu enchaînes les bons coups comme si tu avais étudié. Peut-être que mon enseignement fonctionne, finalement.",
+  "Regarde-toi : coup après coup, tu trouves les bonnes réponses. C'est exactement pour ça que je suis prof.",
+  "Je taquine beaucoup, mais là, chapeau : ta série est belle, solide, et elle me met en vrai difficulté.",
+  "Voilà ce qui arrive quand tu réfléchis avant de jouer : tu deviens dangereux. Je suis fier, et un peu inquiet.",
+  "Trois coups justes d'affilée, c'est une signature de joueur qui comprend. Continue, je te regarde autrement.",
+  "Je le dis sans rire : tu t'améliores à vue d'œil. Cette série-là, je vais m'en souvenir.",
+  "Trois bons coups, trois réponses justes : tu lis la position comme un livre ouvert, maintenant.",
+  "Je comptais te taquiner, mais trois bons coups de suite, ça se respecte. Bien joué, pour vrai.",
+  "Trois coups, trois fois la bonne décision. Ma défensive vient de perdre trois batailles d'affilée.",
+  "Ça fait trois bons coups que tu me tiens tête. Je le dis à voix basse : je suis fier de toi."
+],
+serie5: [
+  "Cinq bons coups de suite. Cinq ! Je commence à me demander qui est le prof, ici.",
+  "Cinq coups justes d'affilée… là, tu ne joues plus comme mon élève, tu joues comme mon adversaire.",
+  "Je vais être franc : cinq bons coups consécutifs, même mes meilleurs élèves n'y arrivent pas souvent.",
+  "Ta série devient sérieuse. Cinq bons coups, et ma défensive commence à craquer pour vrai.",
+  "Cinq de suite ! Si tu continues comme ça, je vais devoir arrêter de taquiner et commencer à m'inquiéter.",
+  "Regarde ce que tu deviens : cinq coups précis, zéro cadeau. C'est beau à voir, même pour moi."
+],
+serie7: [
+  "Sept bons coups de suite… d'accord, je le dis clairement : tu joues à un niveau que je respecte.",
+  "Sept coups justes d'affilée. Je n'ai plus rien à t'apprendre sur cette séquence, et ça ne m'arrive jamais de dire ça.",
+  "À sept bons coups consécutifs, ce n'est plus une série, c'est une démonstration. Je suis obligé de m'incliner.",
+  "Tu tiens sept coups sans faute contre moi. Si mes autres élèves voyaient ça, ma réputation de prof imbattable en prendrait un coup.",
+  "Sept de suite… je cherche la faille dans ton jeu et je ne la trouve pas. C'est nouveau, et c'est un peu vexant.",
+  "Sept bons coups, zéro erreur : rendu là, c'est moi qui prends des notes."
+],
+profCapture: [
+  "Et je prends {P}. Merci pour la collaboration, c'est très apprécié.",
+  "Je ramasse {P} au passage. Tu la retrouveras dans ma vitrine des trophées.",
+  "{P} change de camp. C'est le tarif habituel pour les pièces qui traînent chez moi.",
+  "Je te prends {P}, et non, il n'y a pas de politique de retour dans mon école.",
+  "Voilà ce qui arrive aux pièces sans défense : elles finissent dans ma poche. Adieu, {P}.",
+  "Je capture {P} sans forcer. Tu rends mes coups beaucoup trop faciles, élève.",
+  "Encore une pièce pour ma collection. À ce rythme, je vais devoir agrandir la vitrine.",
+  "Je prends {P}. Considère ça comme des frais de scolarité.",
+  "Ta pièce était en prise, je l'ai prise. C'est la loi de la jungle, version échiquier.",
+  "Je te soulage de {P} : elle avait l'air de te peser, vu la façon dont tu l'as laissée seule.",
+  "Capture facile, leçon difficile : protège tes pièces, ou je continuerai de faire mon marché.",
+  "Je prends {P} et je te laisse le soin d'expliquer à tes autres pièces ce qui s'est passé."
+],
+profEchec: [
+  "Échec. Oui, à toi. Respire un bon coup et trouve la sortie, si elle existe.",
+  "Je te donne échec, histoire de vérifier si tu es encore éveillé. Alors, on dort ?",
+  "Échec ! C'est le son que fait la réalité quand elle cogne à ta porte.",
+  "Ton roi est en échec. Ne panique pas… enfin, panique un peu, c'est sain.",
+  "Échec, élève. Les rois négligés finissent toujours par recevoir ma visite.",
+  "Je place mon échec tranquillement. La suite dépend de toi, et c'est bien ça le problème."
+],
+victoireJoueur: [
+  "Ok, tu m'as battu, bravo. On se reprend au niveau {N} quand tu veux.",
+  "Tu m'as battu à ce niveau, je le reconnais de mauvaise grâce. Au niveau {N}, par contre, ce sera une autre histoire.",
+  "Victoire pour toi, félicitations. Ne t'endors pas sur tes lauriers : le niveau {N} t'attend, et moi aussi.",
+  "D'accord, d'accord, tu as gagné. Profite-en bien, parce qu'au niveau {N}, je ne te ferai aucun cadeau.",
+  "Tu as mérité cette victoire, je dois l'admettre. Maintenant, prouve que ce n'était pas un accident : niveau {N}, quand tu veux.",
+  "Je déteste perdre, mais je déteste encore plus les élèves qui n'osent pas monter de niveau. Niveau {N}, on se revoit là-bas.",
+  "Bravo, sincèrement… à moitié. L'autre moitié t'attend au niveau {N}, avec beaucoup moins de pitié.",
+  "Tu m'as eu, cette fois. Une fois. Le niveau {N} est là pour vérifier si tu sais répéter l'exploit.",
+  "Victoire nette, je n'ai rien à dire. Enfin si : niveau {N}, quand tu veux, et amène ce même sérieux.",
+  "C'est gagné pour toi. Mon orgueil saigne, mais mon devoir de prof m'oblige à te pousser : cap sur le niveau {N}."
+],
+victoireJoueur10: [
+  "Tu m'as battu au niveau 10. Au niveau 10 ! Je… je n'ai rien à dire. Enfin si : bravo, champion. Tu n'as plus besoin de moi.",
+  "Battu au plus haut niveau par mon propre élève. C'est la plus belle défaite de ma carrière de prof. Bravo, pour vrai."
+],
+victoireProf: [
+  "Et voilà, je gagne, comme prévu dès le premier coup. Retourne pratiquer au même niveau, on se revoit quand tu seras prêt.",
+  "Victoire pour le prof. Tu as eu de bons moments, mais les bons moments ne suffisent pas contre moi.",
+  "Je remporte la partie, sans surprise. La surprise serait que tu reviennes plus fort : je t'attends au même niveau.",
+  "Mat, ou abandon de ta position : dans les deux cas, la leçon est la même. Pratique encore un peu à ce niveau.",
+  "Tu as perdu, mais tu as appris. Enfin, j'espère, parce que sinon on a perdu deux fois, toi et mon temps.",
+  "La partie est à moi. Ne sois pas déçu : perdre contre moi, c'est l'étape obligatoire avant de, peut-être, un jour, me battre.",
+  "Je gagne, tu apprends, tout le monde y trouve son compte. Surtout moi. Reviens pratiquer au même niveau.",
+  "C'était écrit dès l'ouverture, mais tu as tenu plus longtemps que prévu. Petit progrès, grande victoire pour moi.",
+  "Victoire du prof, signée et scellée. Garde le même niveau, refais tes gammes, et reviens me défier.",
+  "Je termine la partie comme je l'avais annoncé. La prochaine fois, fais-moi au moins douter un peu."
+],
+nulle: [
+  "Partie nulle. Ni vainqueur, ni vaincu : tu t'en sors bien, et je m'en sors frustré.",
+  "Une nulle contre moi, c'est presque une victoire pour un élève. Presque. Ne le répète pas trop fort.",
+  "Égalité parfaite. Je déteste les égalités, mais je dois reconnaître que tu as bien défendu ta peau.",
+  "On se quitte sur une nulle. Tu as survécu à ma classe, et ce n'est pas donné à tout le monde.",
+  "Nulle ! Tu m'as tenu tête jusqu'au bout. Je range ça dans la catégorie des demi-victoires… pour toi.",
+  "Aucun de nous deux ne l'emporte. Moi, je sais que je pouvais gagner ; toi, tu sais que tu pouvais perdre.",
+  "La partie se termine à égalité. Reviens quand tu veux : les revanches, c'est ma matière préférée.",
+  "Pat, répétition ou manque de matériel : peu importe la raison, tu repars avec une nulle contre le prof. Respectable."
+],
+conseils: [
+  "Conseil de prof : avant chaque coup, cherche toutes les captures possibles, des deux côtés.",
+  "Retiens ceci : une pièce protégée deux fois vaut mieux qu'une pièce protégée zéro fois.",
+  "Astuce : quand tu ne sais pas quoi jouer, améliore ta pièce la moins bien placée.",
+  "Règle d'or : développe tes pièces avant de partir à l'attaque, sinon l'attaque part toute seule au casse-pipe.",
+  "Leçon express : le centre de l'échiquier, c'est le pouvoir. Qui contrôle le centre contrôle la partie.",
+  "Pense toujours à la réponse de ton adversaire avant de célébrer ton propre coup.",
+  "Un roi en sécurité tôt, c'est une partie tranquille plus tard. Le roque n'est pas qu'une formalité.",
+  "Les pions doublés et isolés sont des faiblesses qui se paient en fin de partie. Surveille ta structure.",
+  "Quand tu es en avance de matériel, échange les pièces : la fin de partie te remerciera.",
+  "Quand tu es en retard de matériel, garde les dames sur l'échiquier : ce sont elles qui créent les miracles.",
+  "Ne joue jamais un coup « en espérant » que l'adversaire ne verra pas le piège. Moi, je vois tout.",
+  "Calcule les coups qui donnent échec en premier : ce sont les plus forçants, donc les plus importants.",
+  "Une tour sur une colonne ouverte, un fou sur une grande diagonale : voilà des pièces heureuses.",
+  "Dernier conseil du prof : la patience gagne plus de parties que les coups spectaculaires."
+],
+annuler: [
+  "On reprend ce coup-là, d'accord. Montre-moi mieux, cette fois.",
+  "Coup annulé. Même les champions aimeraient pouvoir faire ça en tournoi, profites-en.",
+  "On recule, on respire, on rejoue. La deuxième version sera la bonne, j'espère."
+],
+indice: [
+  "Bon, juste parce que c'est toi : regarde du côté de {P} vers {S}, et réfléchis à ce que ça menace.",
+  "Indice du prof, exceptionnellement gratuit : {P} en {S} mérite toute ton attention.",
+  "Je ne devrais pas t'aider, mais essaie {P} en {S}. Ensuite, ne dis pas que c'est moi qui te l'ai soufflé.",
+  "Entre nous, le coup qui me dérangerait le plus, c'est {P} en {S}. Fais-en ce que tu veux."
+]
+};
+/* ============================================================
+   EXTENSION DE LA BANQUE — phrases complètes supplémentaires,
+   écrites dans la même voix du prof taquin (ajoutées aux
+   catégories existantes, phrases de Dave inchangées).
+   ============================================================ */
+var BANK_PLUS = {
+brillant: [
+  "Je cherche quoi critiquer dans ce coup depuis dix secondes et je ne trouve absolument rien, ce qui m'arrive à peu près jamais.",
+  "Ce coup-là avait de la profondeur, de la précision et une petite insolence que je reconnais bien, parce qu'elle vient de mes cours.",
+  "Tu viens de résoudre le problème le plus difficile de la position comme si c'était un exercice pour débutants, et ça, c'est très fort.",
+  "Si tous mes élèves jouaient un coup comme ça par partie, je pourrais prendre ma retraite le cœur léger, mais ils ne le font pas.",
+  "Voilà un coup qui sépare les joueurs ordinaires des vrais joueurs, et aujourd'hui, tu es du bon bord de la ligne."
+],
+excellent: [
+  "Excellent travail : tu as vu la menace, trouvé la parade et amélioré ta position dans le même mouvement, tout y est.",
+  "Ce coup-là respire la confiance et le calcul propre, deux qualités que je passe mes journées à essayer de transmettre.",
+  "Tu as joué la suite que je redoutais le plus dans cette position, et je déteste quand mes élèves devinent mes peurs.",
+  "Propre, net, efficace : ton coup ne laisse aucune prise et c'est exactement comme ça qu'on construit une victoire.",
+  "Je te regarde jouer et je me dis que mes leçons finissent vraiment par rentrer, même dans les têtes les plus dures."
+],
+bon: [
+  "Bon coup, sans discussion possible : tu as pris le temps de réfléchir et ça paraît dans la qualité du résultat.",
+  "Voilà une décision saine qui garde toutes tes options ouvertes pendant que les miennes se referment tranquillement.",
+  "Tu as joué le coup que la position demandait, ni celui qui brille, ni celui qui fait peur, juste le bon, et c'est parfait.",
+  "Solide du début à la fin, ce coup-là, et en plus tu l'as joué sans trembler une seule seconde.",
+  "Chaque bon coup comme celui-là est une brique de plus dans le mur que tu construis entre ton roi et mes attaques."
+],
+correct: [
+  "C'est un coup qui fait son petit bonhomme de chemin sans déranger personne, pas même moi, et c'est bien là le problème.",
+  "Tu as choisi la route tranquille, celle sans danger immédiat, mais aussi sans la moindre promesse de gloire.",
+  "Rien à reprocher sur la forme, tout à espérer sur le fond : la prochaine fois, vise le coup qui change quelque chose.",
+  "Un coup d'élève appliqué qui a fait ses lectures, mais qui n'a pas encore osé improviser sa propre musique.",
+  "Ta position survit à ce coup sans une égratignure, ce qui est bien, mais elle n'en sort pas grandie non plus."
+],
+condescendance: [
+  "Tu as voulu impressionner la galerie avec ce coup, et la galerie, c'est moi, et je suis poli, alors je vais dire : bel effort.",
+  "C'est le genre de tentative que je corrige avec un sourire, parce que l'intention derrière valait mieux que le coup lui-même.",
+  "Pour un coup imaginé en trois secondes, le résultat est presque respectable, et le presque fait toute la différence.",
+  "Tu as joué avec ton cœur plutôt qu'avec ta tête, et ton cœur, malheureusement, ne connaît pas encore les échecs.",
+  "Je vois un élève qui rêve de coups de génie, et c'est beau, mais les rêves se calculent avant de se jouer."
+],
+imprecis: [
+  "Ton coup passe à côté de l'essentiel de la position, comme un élève qui répond à côté de la question à l'examen.",
+  "Il y avait une suite nettement plus forte et tu as choisi sa petite sœur timide, celle qui ne dérange personne.",
+  "Ce petit relâchement-là, contre un autre adversaire, passerait inaperçu, mais moi je vis de ce genre de relâchements.",
+  "Tu as lâché ta pièce une fraction de seconde trop tôt, avant d'avoir fini de regarder ce que je préparais en silence.",
+  "La position te tendait une occasion en or et tu lui as préféré un coup en argent, correct mais tellement moins payant."
+],
+erreur: [
+  "Cette erreur-là va te suivre pendant plusieurs coups, parce que ses conséquences, elles, ne disparaissent pas par magie.",
+  "Tu viens de jouer le coup que j'attendais avec patience depuis le début de cette séquence, merci de ta collaboration.",
+  "Je te l'avais dit et répété : vérifie toujours les captures avant de toucher à une pièce, et voilà exactement pourquoi.",
+  "Ton erreur ouvre une autoroute vers ton roi, et mes pièces adorent les autoroutes, surtout quand elles sont gratuites.",
+  "Ce coup-là affaiblit tout ton camp d'un seul coup, et réparer ça va te demander du temps que tu n'as plus."
+],
+gaffe: [
+  "Je vais faire semblant de ne pas avoir vu ce coup, par charité, mais mon échiquier, lui, ne fait jamais semblant de rien.",
+  "Cette gaffe est tellement belle dans son genre que je vais l'utiliser comme exemple dès mon prochain cours, sans nommer personne.",
+  "Tu viens de transformer une partie jouable en leçon de choses, et la leçon d'aujourd'hui s'intitule : comment tout perdre en un coup.",
+  "Même en cherchant exprès le pire coup de la position, je ne suis pas certain que j'aurais trouvé mieux que le tien.",
+  "Je te confirme que ce coup restera dans les annales de ma classe, et pas dans le chapitre des exploits, tu t'en doutes."
+],
+capture: [
+  "Belle prise, franche et nette : tu as puni ma pièce exactement comme les manuels le recommandent, et ça me fait mal de l'admettre.",
+  "Tu ramasses ce matériel avec l'assurance d'un joueur qui compte chaque pion, et c'est comme ça qu'on finit par gagner des parties.",
+  "Cette capture-là était la bonne, au bon moment, avec la bonne pièce, je n'ai strictement rien à redire là-dessus."
+],
+dame: [
+  "Ta dame est attaquée de partout et tu sembles être le seul dans la pièce à ne pas encore l'avoir remarqué.",
+  "Une dame sans protection au milieu de mes pièces, c'est comme un trésor sans gardien : quelqu'un finit toujours par le ramasser, et ce quelqu'un, c'est moi.",
+  "Je regarde ta dame, elle regarde la sortie, et entre les deux il y a toutes mes pièces qui attendent leur tour."
+],
+gratuite: [
+  "Tu laisses {P} sans aucune protection et tu t'étonnes ensuite que je passe la ramasser comme un fruit tombé de l'arbre.",
+  "Avant de jouer, compte les défenseurs de chaque pièce : pour {P}, ton compte s'arrêtait à zéro, et le mien commence là.",
+  "Offrir {P} de cette façon, c'est généreux, touchant même, mais ce n'est pas comme ça qu'on impressionne son professeur."
+],
+echecDonne: [
+  "Échec contre le prof en personne : savoure ce petit frisson, parce que ma réplique, elle, ne sera pas une politesse.",
+  "Tu as osé mettre mon roi en échec et regarder la position droit dans les yeux, et cette audace-là, je la respecte.",
+  "Un échec bien calculé qui me force à réagir tout de suite : voilà exactement le genre de coup qui me garde éveillé."
+]
+};
+for (var bpKey in BANK_PLUS) if (BANK[bpKey]) BANK[bpKey] = BANK[bpKey].concat(BANK_PLUS[bpKey]);
+
+/* ============================================================
+   GÉNÉRATEUR COMBINATOIRE — structures de phrases à segments
+   interchangeables, par catégorie et par ton. Chaque segment
+   est une phrase complète et autonome : toute combinaison
+   début + milieu + fin donne une réplique complète,
+   grammaticale et différente, dans la voix du prof.
+   Par catégorie : 6 débuts × 6 milieux × 6 fins = 216
+   répliques distinctes. 8 catégories = 1 728 répliques
+   générées, plus la banque écrite (~357) = ~2 085 phrases
+   distinctes générables au total.
+   ============================================================ */
+var GEN = {
+brillant: {
+  debuts: [
+    "Je vais être honnête une seconde, sans rire.",
+    "Arrête tout, élève, et écoute-moi bien.",
+    "D'accord, là, je dois m'incliner un instant.",
+    "Tu viens de me forcer à parler sérieusement.",
+    "Je ne dis pas ça souvent, alors profite de chaque mot.",
+    "Regarde bien ce moment, parce qu'il est rare dans ma classe."
+  ],
+  milieux: [
+    "Tu as trouvé le coup le plus fort de toute la position, celui que même un œil entraîné met du temps à voir.",
+    "Ton calcul était profond, précis, et tu l'as exécuté sans la moindre hésitation.",
+    "Tu as transformé une position tranquille en avantage réel d'un seul geste parfaitement choisi.",
+    "Ce que tu viens de jouer demande de la vision, du courage et une confiance que je ne te connaissais pas.",
+    "Tu as lu mes intentions, deviné mon plan et répondu avec exactement la ressource qu'il fallait.",
+    "La suite que tu as choisie écrase toutes les autres possibilités, et de très loin."
+  ],
+  fins: [
+    "Si tu rejoues un coup comme celui-là, je vais finir par te respecter pour de bon.",
+    "Garde ce niveau-là et même moi, je vais devoir travailler fort pour te suivre.",
+    "C'est exactement pour des coups comme ça que les grands joueurs deviennent des légendes.",
+    "Je retiens ce coup pour mon prochain cours, et je dirai que c'est le mien, évidemment.",
+    "Continue sur cette lancée et tu vas me donner de vraies raisons de m'inquiéter.",
+    "Voilà, c'est dit, et je ne le répéterai pas deux fois, alors savoure-le."
+  ]
+},
+excellent: {
+  debuts: [
+    "Là, je suis obligé de lever mon chapeau.",
+    "Voilà qui mérite un vrai compliment de ma part.",
+    "Tu viens de jouer avec une classe qui me surprend.",
+    "Je cherche la faille dans ton coup, et je n'en trouve pas.",
+    "Ce genre de coup, je le souligne toujours dans mon carnet.",
+    "Tu as toute mon attention, maintenant, et ce n'est pas peu dire."
+  ],
+  milieux: [
+    "Tu as amélioré ta position de la meilleure façon possible tout en fermant la porte à mes idées.",
+    "Ton coup combine défense solide et menace réelle, et c'est exactement ce mélange qui gagne des parties.",
+    "Tu as choisi la continuation la plus propre, sans donner le moindre contre-jeu à mon camp.",
+    "Chaque détail de ta réponse était à sa place, comme une phrase parfaitement construite.",
+    "Tu as anticipé ma réplique la plus dangereuse et tu l'as neutralisée avant même qu'elle existe.",
+    "Ta pièce arrive sur la case idéale au moment idéal, et ma position s'en ressent immédiatement."
+  ],
+  fins: [
+    "À ce rythme-là, je vais devoir sortir mes vraies armes plus tôt que prévu.",
+    "Continue comme ça et le niveau suivant va commencer à te regarder de travers.",
+    "Je le dis sans détour : peu de mes élèves auraient trouvé cette suite.",
+    "Voilà le standard que j'attends de toi à partir de maintenant, sans exception.",
+    "Tu me donnes enfin une partie digne de mon talent, merci pour l'effort.",
+    "Je commence à comprendre pourquoi tu reviens toujours à ma table."
+  ]
+},
+bon: {
+  debuts: [
+    "Bon coup, élève, et je pèse mes mots.",
+    "Voilà un choix que j'approuve sans réserve.",
+    "Tu as joué ça proprement, comme il faut.",
+    "Je hoche la tête, et chez moi, c'est un compliment.",
+    "C'est du travail sérieux que tu viens de faire là.",
+    "Tu commences à jouer avec la tête, pas juste avec les mains."
+  ],
+  milieux: [
+    "Tu développes ton jeu tout en gardant ton roi et tes pièces en sécurité.",
+    "Ta position devient plus harmonieuse et la mienne n'a rien gagné en échange.",
+    "Tu as défendu exactement ce qu'il fallait, ni plus, ni moins, au bon moment.",
+    "Ton coup prépare la suite sans créer de faiblesse que je pourrais exploiter.",
+    "Tu as pris la bonne décision après avoir regardé les captures possibles des deux côtés.",
+    "Chaque coup comme celui-là construit une base solide pour la fin de partie."
+  ],
+  fins: [
+    "Empile encore quelques décisions comme celle-là et tu vas devenir dangereux.",
+    "C'est comme ça, tranquillement, que les élèves dépassent un jour leur prof.",
+    "Ne laisse pas ce compliment te distraire, la partie est loin d'être finie.",
+    "Garde cette discipline-là et je vais avoir de la difficulté à te piéger.",
+    "Voilà exactement l'attitude que je veux voir jusqu'au dernier coup.",
+    "Je valide, et mes validations ne se distribuent pas comme des bonbons, tu le sais."
+  ]
+},
+correct: {
+  debuts: [
+    "Coup correct, ni plus, ni moins.",
+    "Tu restes sur le droit chemin, sans éclat particulier.",
+    "Rien de cassé, rien de brillant non plus.",
+    "C'est honnête comme coup, dans tous les sens du mot.",
+    "Tu as fait le service minimum, mais tu l'as fait proprement.",
+    "Je note ça comme un devoir rendu à l'heure, sans faute majeure."
+  ],
+  milieux: [
+    "Ta position ne s'améliore pas vraiment, mais elle ne se dégrade pas non plus.",
+    "Tu as choisi la prudence alors qu'une option plus ambitieuse dormait juste à côté.",
+    "Le coup fait son travail en silence, sans changer le cours de la partie.",
+    "Tu gardes l'équilibre, même si l'équilibre, contre moi, finit toujours par pencher.",
+    "Il existait une suite un peu plus mordante, mais la tienne se défend sans rougir.",
+    "Tu as évité les pièges évidents, ce qui est déjà une forme de progrès chez toi."
+  ],
+  fins: [
+    "J'attends toujours le coup où tu vas oser quelque chose de plus grand.",
+    "La prochaine fois, cherche le coup qui me dérange vraiment, pas celui qui te rassure.",
+    "On continue, et je garde les deux yeux bien ouverts sur ton jeu.",
+    "Les coups corrects gardent en vie, mais ce sont les bons coups qui gagnent.",
+    "Montre-moi un peu plus d'audace et je commencerai peut-être à m'inquiéter.",
+    "En attendant, ma patience et ma position restent toutes les deux intactes."
+  ]
+},
+condescendance: {
+  debuts: [
+    "Bel essai, vraiment, pour quelqu'un de ton niveau.",
+    "J'admire ton courage, élève, sincèrement.",
+    "Tu as osé quelque chose, et oser, c'est déjà un début.",
+    "On sent l'ambition derrière ce coup, et l'ambition me plaît.",
+    "Tu as visé haut, très haut, peut-être un peu trop haut.",
+    "Voilà une tentative que je qualifierai de charmante."
+  ],
+  milieux: [
+    "L'idée était belle sur papier, mais l'échiquier, lui, n'a pas signé le papier.",
+    "Tu as cherché le coup spectaculaire et tu as trouvé le coup approximatif, son cousin éloigné.",
+    "Ton plan avait une logique, simplement pas celle de cette position précise.",
+    "Tu as joué comme si j'allais coopérer avec ton idée, et je ne coopère jamais.",
+    "La direction était bonne, c'est la destination qui laisse un peu à désirer.",
+    "Tu as confondu audace et précipitation, une erreur que même les bons joueurs commettent parfois."
+  ],
+  fins: [
+    "Un point pour le courage, zéro pour le résultat, mais le courage compte dans ma classe.",
+    "Retiens l'intention, oublie l'exécution, et reviens-moi avec une version améliorée.",
+    "Un jour, ce genre d'idée va fonctionner pour toi, et je ferai semblant de ne pas être surpris.",
+    "Continue d'essayer des choses, c'est en essayant qu'on finit par me déranger pour vrai.",
+    "Je te taquine, mais au fond, je préfère un élève qui ose à un élève qui dort.",
+    "Allez, je te donne un demi-point pour l'effort, et c'est déjà généreux de ma part."
+  ]
+},
+imprecis: {
+  debuts: [
+    "Hmm, là, tu viens de perdre une belle occasion.",
+    "Ce coup-là manque de mordant, élève.",
+    "Tu avais mieux sous la main, et tu le sais peut-être déjà.",
+    "Je sens une petite hésitation derrière ce choix, et elle te coûte cher.",
+    "C'est jouable, mais c'est loin d'être ce que la position demandait.",
+    "Tu viens de me rendre la vie un peu plus facile, merci."
+  ],
+  milieux: [
+    "Une suite plus forte dormait dans la position et tu es passé juste à côté sans la voir.",
+    "Ton coup perd un temps précieux pendant que mes pièces, elles, ne perdent jamais le leur.",
+    "Tu as affaibli légèrement ton camp, et mes victoires se construisent exactement sur ces légèretés.",
+    "L'ordre de tes coups laissait passer une ressource que j'ai vue dès que tu as lâché ta pièce.",
+    "Tu joues un peu trop gentiment alors que la position te permettait de serrer la vis pour vrai.",
+    "Il manquait un calcul de plus, un seul, et ton coup serait passé de mou à redoutable."
+  ],
+  fins: [
+    "Regarde mieux la prochaine fois, les occasions perdues ne reviennent jamais cogner deux fois.",
+    "Je vais profiter de ce petit cadeau déguisé, ne t'en fais pas pour moi.",
+    "Note la leçon : aux échecs, presque juste, c'est une autre façon de dire faux.",
+    "La position te parlait, élève, il fallait juste l'écouter jusqu'au bout.",
+    "Je te laisse méditer là-dessus pendant que je prépare ma réplique, qui elle, sera précise.",
+    "La prochaine occasion qui passe, saisis-la à deux mains avant que je la prenne."
+  ]
+},
+erreur: {
+  debuts: [
+    "Là, c'est une vraie erreur, et elle va te coûter quelque chose.",
+    "Aïe, ce coup-là vient de changer le visage de la partie.",
+    "Je vais être direct : tu viens de commettre une faute sérieuse.",
+    "Ce choix-là, je le décris dans mon cours sur les erreurs à ne jamais faire.",
+    "Tu as joué sans vérifier l'essentiel, et l'essentiel vient de te rattraper.",
+    "Regarde bien la position, parce que tu vas comprendre très vite ton erreur."
+  ],
+  milieux: [
+    "Tu m'ouvres une brèche que je n'aurais jamais pu créer tout seul, et j'adore les brèches.",
+    "Ta position vient de devenir fragile d'un seul coup, roi, pièces et structure compris.",
+    "Tu as surestimé ton idée et sous-estimé ma réponse, le piège classique dont je parle toujours.",
+    "Une capture évidente t'a échappé, et aux échecs, ce qu'on ne voit pas finit toujours par nous punir.",
+    "Tu cèdes du terrain, du temps et de la confiance en un seul mouvement, c'est beaucoup pour un seul coup.",
+    "Mon plan vient de devenir limpide grâce à toi, et limpide, chez moi, veut dire dangereux."
+  ],
+  fins: [
+    "Je note cette erreur dans ton dossier, et il commence à être sérieusement épais.",
+    "La leçon va faire mal, mais ce sont celles-là qu'on retient le plus longtemps.",
+    "Prends le temps de comprendre ce qui vient de se passer avant de jouer le prochain coup.",
+    "Je vais exploiter ça lentement, pour que tu aies le temps d'apprendre en regardant.",
+    "Reviens plus fort au prochain coup, parce que celui-là, je ne pourrai pas l'oublier.",
+    "C'est exactement pour corriger des coups comme celui-là que je suis prof, finalement."
+  ]
+},
+gaffe: {
+  debuts: [
+    "Oh là là, élève, qu'est-ce que tu viens de faire là.",
+    "Une gaffe, une vraie, et je vais la savourer lentement.",
+    "Arrête tout : ce coup-là entre directement dans mon bêtisier personnel.",
+    "Tu viens de me faire le plus beau cadeau de ma semaine.",
+    "Je dois vérifier deux fois tellement ce coup me semble impossible.",
+    "Voilà le genre de coup qui fait lever toute la classe de son siège."
+  ],
+  milieux: [
+    "Tu as jeté ton avantage par la fenêtre, et la fenêtre était grande ouverte sur le vide.",
+    "Je n'ai même pas eu besoin de te piéger, tu t'es piégé tout seul avec un enthousiasme remarquable.",
+    "Ton coup change le cours de la partie entière, et pas du tout dans le sens que tu espérais.",
+    "Même mes élèves les plus distraits regardent deux fois avant de jouer un coup pareil.",
+    "Tu as regardé la position, réfléchi un moment, et choisi la pire option disponible sur l'échiquier.",
+    "La pièce, la position, le momentum : tout vient de basculer de mon côté en une seule seconde."
+  ],
+  fins: [
+    "Si je veux, je finis la partie en cinq coups, et là, l'envie me démange sérieusement.",
+    "Je pourrais te laisser reprendre ton coup, mais les leçons qui font mal sont celles qu'on retient.",
+    "Raconte jamais ce coup à personne, je garderai ton secret entre ces quatre murs.",
+    "Allez, relève la tête : même les désastres font partie de l'apprentissage, surtout les gros.",
+    "Je vais encadrer ce moment-là, juste à côté de mes trophées les plus précieux.",
+    "Merci pour ce moment, élève, tu viens officiellement de faire ma journée entière."
+  ]
+}
+};
+function bankCount(){
+  var n = 0; for (var k in BANK) n += BANK[k].length; return n;
+}
+/* Nombre total de phrases distinctes générables : banque écrite + combinatoire. */
+function generableCount(){
+  var n = bankCount();
+  for (var gk in GEN){ var G = GEN[gk]; n += G.debuts.length * G.milieux.length * G.fins.length; }
+  return n;
+}
+</script>
+
+<script>
+"use strict";
+/* ============================================================
+   CONTRÔLEUR DE PARTIE + INTERFACE
+   ============================================================ */
+function $(id){ return document.getElementById(id); }
+var S = newState();
+var playerColor = "w", cpuColor = "b";
+var level = 3;
+var flipped = false;
+var selected = -1, selectedMoves = [];
+var moveHistory = [];               // {move, san, mover}
+var posCounts = {};
+var lastMove = null;
+var gameOver = false, thinking = false;
+var goodStreak = 0;
+var soundOn = true, voiceOn = true;
+var whiteEval = 0;
+var lastComment = "";
+var pendingPromoMoves = null;
+var audioCtx = null;
+
+/* ---------- Voix du prof (Web Speech API) ----------
+   Choix par pointage : on cherche la meilleure voix d'homme en
+   français disponible dans le navigateur — français du Canada
+   d'abord (ex. Microsoft Paul), puis les voix masculines connues
+   (Thomas, Henri, Daniel, Nicolas…), en bonifiant les voix
+   « naturelles / neurales / premium » et en écartant les voix
+   de femme. Réévalué chaque fois que le navigateur charge ses voix. */
+var frVoice = null;
+function voiceScore(v){
+  if (!/^fr/i.test(v.lang)) return -1;
+  var n = (v.name || "").toLowerCase(), s = 10;
+  if (/^fr[-_]ca/i.test(v.lang)) s += 40;                       // français du Canada d'abord
+  if (/\bpaul\b/.test(n)) s += 60;                              // Microsoft Paul (fr-CA, homme)
+  if (/thomas/.test(n)) s += 55;                                // Thomas (Apple, fr, homme)
+  if (/henri|daniel|nicolas|guillaume|mathieu|jean|pierre|Muse|antoine|françois|francois|laurent|michel/.test(n)) s += 45;
+  if (/natural|neural|neurale|premium|enhanced|amélior|plus/.test(n)) s += 25; // voix de meilleure qualité
+  if (/google/.test(n)) s += 8;
+  if (/amélie|amelie|audrey|marie|julie|virginie|hortense|aurelie|aurélie|celine|céline|chantal|sophie|nathalie|isabelle|femme|female/.test(n)) s -= 80;
+  if (v.localService) s += 2;
+  return s;
+}
+function pickVoice(){
+  if (!("speechSynthesis" in window)) return;
+  var vs = speechSynthesis.getVoices(), best = null, bestScore = -1;
+  for (var i = 0; i < vs.length; i++){
+    var sc = voiceScore(vs[i]);
+    if (sc > bestScore){ bestScore = sc; best = vs[i]; }
+  }
+  frVoice = best;
+}
+if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+/* ---------- Voix enregistrée du prof (version de lancement) ----------
+   Répliques noyau préenregistrées avec la vraie voix du prof Garry
+   (avocado_v2:MAI_03). Si la phrase à dire existe dans le manifeste
+   (audio/manifest.json), on joue le MP3 correspondant; sinon, repli
+   sur la synthèse vocale du navigateur (speakBrowser, ci-dessous).
+   Le texte affiché dans la bulle ne change pas. */
+var GARRY_AUDIO = {
+  "Bon coup, je suis surpris": "audio/signature-1.mp3",
+  "Tu m'ouvres la voie sur ta dame, direct, trop facile": "audio/signature-2.mp3",
+  "Je pense pas que tu vas me battre": "audio/signature-3.mp3",
+  "Si je veux, je finis la partie en 5 coups": "audio/signature-4.mp3",
+  "Bel essai pour un novice.": "audio/signature-5.mp3",
+  "Ah, ce move-là, je l'ai vu venir.": "audio/signature-6.mp3",
+  "Wow, tu t'améliores, tu as déjoué ma défensive.": "audio/signature-7.mp3",
+  "Bienvenue à ma table. Je pense pas que tu vas me battre, mais je te laisse quand même essayer.": "audio/ouverture-1.mp3",
+  "Installe-toi confortablement : la leçon commence, et les leçons, ici, ça se paie en pièces perdues.": "audio/ouverture-2.mp3",
+  "Si je veux, je finis la partie en 5 coups. Mais je vais être gentil : je vais te laisser souffrir un peu plus longtemps.": "audio/ouverture-3.mp3",
+  "On va voir ce que tu as dans le ventre. Mon petit doigt me dit que ce ne sera pas long.": "audio/ouverture-4.mp3",
+  "Une nouvelle partie, une nouvelle leçon. La première est gratuite : ne donne jamais tes pièces pour rien.": "audio/ouverture-5.mp3",
+  "J'espère que tu as fait tes devoirs, parce que l'examen commence dès ton premier coup.": "audio/ouverture-6.mp3",
+  "Ah, un nouvel élève ! Rassure-toi, tout le monde perd contre moi la première fois. Et la deuxième. Et les autres aussi.": "audio/vantardise-1.mp3",
+  "Tu as devant toi le meilleur professeur que tu ne pourras jamais battre. Joue, je regarde.": "audio/vantardise-2.mp3",
+  "Je te préviens tout de suite : je suis mauvais perdant uniquement parce que je ne perds jamais.": "audio/vantardise-3.mp3",
+  "Prends ton temps, réfléchis bien… de toute façon, je sais déjà comment ça va finir.": "audio/vantardise-4.mp3",
+  "Allez, montre-moi ton plus beau coup d'ouverture. Je promets de ne pas rire… trop fort.": "audio/vantardise-5.mp3",
+  "Entre nous, tu peux abandonner tout de suite et m'épargner l'effort. Non ? Comme tu veux.": "audio/vantardise-6.mp3",
+  "Bon coup ! Solide, sensé, sans fioritures inutiles. C'est comme ça qu'on progresse.": "audio/bon-1.mp3",
+  "Bien joué : tu as choisi la sécurité et l'efficacité, et c'est rarement une mauvaise idée.": "audio/bon-2.mp3",
+  "C'est un bon coup, propre et logique. Je m'attendais à pire, je te l'avoue.": "audio/bon-3.mp3",
+  "Tu as fait le bon choix. Continue à empiler les bons choix, c'est comme ça qu'on gagne.": "audio/bon-4.mp3",
+  "Pas mal du tout : ta position s'améliore et la mienne ne s'améliore pas. Bien vu.": "audio/bon-5.mp3",
+  "Voilà un coup raisonnable et bien calculé. Mon enseignement fait son effet, on dirait.": "audio/bon-6.mp3",
+  "Hmm, c'est imprécis. Tu avais mieux sous la main, et ton coup laisse passer une belle occasion.": "audio/imprecis-1.mp3",
+  "Pas faux, mais mou. Aux échecs, les coups mous se paient comptant, surtout contre moi.": "audio/imprecis-2.mp3",
+  "Tu as hésité entre deux idées et tu as choisi la moins bonne. La position méritait plus d'ambition.": "audio/imprecis-3.mp3",
+  "Ce coup perd un peu de temps, et le temps, sur un échiquier, c'est de l'or que tu me donnes.": "audio/imprecis-4.mp3",
+  "Il y avait un coup plus fort, juste là, sous tes yeux. Regarde mieux la prochaine fois.": "audio/imprecis-5.mp3",
+  "Ton coup n'est pas une erreur, c'est un petit cadeau déguisé. Et moi, j'adore les cadeaux.": "audio/imprecis-6.mp3",
+  "Oh là là… tu viens de faire une gaffe monumentale. Je vais savourer ça lentement.": "audio/gaffe-1.mp3",
+  "Une gaffe ! Une vraie, une belle, une énorme. Merci, tu viens de faire ma journée.": "audio/gaffe-2.mp3",
+  "Ce coup-là, je vais le raconter à mes autres élèves. Anonymement, ne t'inquiète pas. Enfin, presque.": "audio/gaffe-3.mp3",
+  "Tu appelles ça un coup ? Moi j'appelle ça un don, et je l'accepte avec le sourire.": "audio/gaffe-4.mp3",
+  "Gaffe majuscule. Si les échecs avaient un bêtisier, ton coup serait en page couverture.": "audio/gaffe-5.mp3",
+  "Si je veux, je finis la partie en 5 coups. Et après une gaffe pareille, l'envie me démange sérieusement.": "audio/gaffe-6.mp3",
+  "Belle capture ! Tu as pris ce qui t'appartenait, sans hésiter, comme un joueur qui sait compter.": "audio/capture-1.mp3",
+  "Voilà une prise propre et rentable. Tu commences à jouer comme quelqu'un qui respecte le matériel.": "audio/capture-2.mp3",
+  "Bien joué, cette capture améliore ta position et allège la mienne. Je n'aime pas ça du tout.": "audio/capture-3.mp3",
+  "Tu as vu la pièce en prise et tu l'as prise. Simple, efficace : c'est la base, et tu la maîtrises.": "audio/capture-4.mp3",
+  "Échec ! Tu oses attaquer mon roi. J'aime l'audace, même quand elle ne mène nulle part.": "audio/echec-1.mp3",
+  "Tu me donnes échec, très bien. Maintenant regarde comment un roi se défend avec classe.": "audio/echec-2.mp3",
+  "Un échec contre moi, c'est un événement rare. Profite de la sensation, elle ne durera pas.": "audio/echec-3.mp3",
+  "Tu as trouvé un échec, bravo. Les échecs qui ne mènent pas au mat sont juste des salutations polies.": "audio/echec-4.mp3",
+  "Ok, tu m'as battu, bravo. On se reprend au niveau 2 quand tu veux.": "audio/victoire-1.mp3",
+  "Tu m'as battu à ce niveau, je le reconnais de mauvaise grâce. Au niveau 3, par contre, ce sera une autre histoire.": "audio/victoire-2.mp3",
+  "Victoire pour toi, félicitations. Ne t'endors pas sur tes lauriers : le niveau 4 t'attend, et moi aussi.": "audio/victoire-3.mp3",
+  "D'accord, d'accord, tu as gagné. Profite-en bien, parce qu'au niveau 5, je ne te ferai aucun cadeau.": "audio/victoire-4.mp3",
+  "Et voilà, je gagne, comme prévu dès le premier coup. Retourne pratiquer au même niveau, on se revoit quand tu seras prêt.": "audio/defaite-1.mp3",
+  "Victoire pour le prof. Tu as eu de bons moments, mais les bons moments ne suffisent pas contre moi.": "audio/defaite-2.mp3",
+  "Je remporte la partie, sans surprise. La surprise serait que tu reviennes plus fort : je t'attends au même niveau.": "audio/defaite-3.mp3",
+  "Mat, ou abandon de ta position : dans les deux cas, la leçon est la même. Pratique encore un peu à ce niveau.": "audio/defaite-4.mp3",
+  "Tu avais un mat en main, là, juste là… et tu l'as laissé filer entre tes doigts.": "audio/mat-1.mp3",
+  "Il y avait mat. MAT. Tu pouvais terminer la partie, et tu as choisi de continuer à me faire plaisir.": "audio/mat-2.mp3",
+  "Un mat manqué, c'est la plus cruelle des leçons. Cherche mieux : la victoire te tendait les bras.": "audio/mat-3.mp3",
+  "Trois bons coups de suite… d'accord, là je suis sincèrement impressionné. Tu as déjoué ma défensive.": "audio/serie-1.mp3",
+  "Je vais te dire quelque chose que je dis rarement : tu joues vraiment bien, en ce moment. Continue.": "audio/serie-2.mp3",
+  "Cette série de bons coups, ce n'est plus de la chance. C'est du progrès, du vrai, et je le vois.": "audio/serie-3.mp3"
+};
+fetch("audio/manifest.json").then(function(r){ return r.json(); }).then(function(m){
+  if (m && m.repliques) m.repliques.forEach(function(p){ if (p.texte && p.fichier) GARRY_AUDIO[p.texte] = p.fichier; });
+}).catch(function(){ /* manifeste illisible (ex. file://) : la carte embarquée suffit */ });
+var garryPlayer = null;
+function stopGarryVoice(){
+  if (garryPlayer){ try { garryPlayer.pause(); garryPlayer.currentTime = 0; } catch (e) {} garryPlayer = null; }
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+}
+function speakBrowser(clean){
+  if (!("speechSynthesis" in window)) return;
+  try {
+    var u = new SpeechSynthesisUtterance(clean);
+    if (frVoice) u.voice = frVoice;
+    u.lang = frVoice ? frVoice.lang : "fr-CA";
+    u.pitch = 0.82;            // voix grave et posée, professorale sans être caricaturale
+    u.rate = 0.94;             // débit un peu plus lent : articulation claire, ton assuré
+    speechSynthesis.speak(u);
+  } catch (e) { /* la voix est un bonus, jamais un blocage */ }
+}
+function speak(text){
+  if (!voiceOn) return;
+  var clean = text.replace(/\{[PNS]\}/g, "").replace(/\s+/g, " ").trim();
+  var file = GARRY_AUDIO[clean];
+  stopGarryVoice();
+  if (file){
+    try {
+      garryPlayer = new Audio(file);
+      var pr = garryPlayer.play();
+      if (pr && pr.catch) pr.catch(function(){ garryPlayer = null; speakBrowser(clean); });
+      return;
+    } catch (e) { garryPlayer = null; }
+  }
+  speakBrowser(clean);
+}
+
+/* ---------- Petits sons (WebAudio) ---------- */
+function tone(freq, delay, dur, type, gain){
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    var t = audioCtx.currentTime + delay;
+    var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type || "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(gain || 0.06, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  } catch (e) {}
+}
+function playSound(kind){
+  if (kind === "select") tone(660, 0, 0.05, "sine", 0.03);
+  else if (kind === "move"){ tone(440, 0, 0.07, "triangle", 0.07); tone(660, 0.02, 0.05, "sine", 0.04); }
+  else if (kind === "capture"){ tone(200, 0, 0.12, "square", 0.05); tone(140, 0.03, 0.14, "triangle", 0.07); }
+  else if (kind === "check"){ tone(740, 0, 0.09, "triangle", 0.07); tone(988, 0.1, 0.12, "triangle", 0.07); }
+  else if (kind === "win"){ [523,659,784,1046].forEach(function(f,i){ tone(f, i*0.13, 0.22, "triangle", 0.07); }); }
+  else if (kind === "lose"){ [392,330,262,196].forEach(function(f,i){ tone(f, i*0.15, 0.24, "triangle", 0.07); }); }
+  else if (kind === "draw"){ tone(440, 0, 0.18, "triangle", 0.06); tone(440, 0.25, 0.18, "triangle", 0.06); }
+}
+
+/* ---------- Bulle du prof ---------- */
+var CHIP_STYLE = {
+  brillant:["Coup brillant", "var(--chip-brilliant)"], excellent:["Excellent coup", "var(--chip-great)"],
+  bon:["Bon coup", "var(--chip-good)"], correct:["Coup correct", "var(--chip-ok)"],
+  imprecis:["Coup imprécis", "var(--chip-bad)"], erreur:["Erreur", "var(--chip-bad)"],
+  gaffe:["Gaffe", "var(--chip-blunder)"], dame:["Dame en danger", "var(--chip-blunder)"],
+  gratuite:["Pièce donnée", "var(--chip-blunder)"], serie:["Belle série de bons coups", "var(--chip-great)"],
+  echec:["Échec donné", "var(--chip-great)"], capture:["Belle capture", "var(--chip-good)"],
+  special:["Coup spécial", "var(--chip-ok)"]
+};
+function say(text, chipKey){
+  var b = $("bubble");
+  b.textContent = text;
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  var chip = $("qualityChip");
+  if (chipKey && CHIP_STYLE[chipKey]){
+    chip.textContent = CHIP_STYLE[chipKey][0];
+    chip.style.background = CHIP_STYLE[chipKey][1];
+    chip.classList.add("on");
+  } else chip.classList.remove("on");
+  lastComment = text;
+  speak(text);
+}
+/* ---------- Tirage anti-répétition ----------
+   Le jeu retient les phrases déjà dites, catégorie par catégorie :
+   - catégories rares (séries de bons coups, fins de partie) : jamais la même
+     phrase deux fois dans la même partie ;
+   - autres catégories : jamais deux fois de suite, et les 3 dernières phrases
+     dites de la catégorie sont exclues du tirage.
+   La mémoire repart à zéro à chaque nouvelle partie. */
+var POOL_LIST = [];
+for (var bk in BANK) POOL_LIST.push({ key: bk, pool: BANK[bk] });
+var RARE_CATS = { serie:1, serie5:1, serie7:1, victoireJoueur:1, victoireJoueur10:1, victoireProf:1, nulle:1 };
+var pickMem = {};
+function poolKey(pool){
+  for (var i = 0; i < POOL_LIST.length; i++) if (POOL_LIST[i].pool === pool) return POOL_LIST[i].key;
+  return null;
+}
+function pick(pool){
+  if (!pool || !pool.length) return "";
+  if (pool.length === 1) return pool[0];
+  var key = poolKey(pool);
+  var st = key ? (pickMem[key] || (pickMem[key] = { recent: [], used: [] })) : { recent: [], used: [] };
+  var rare = !!(key && RARE_CATS[key]);
+  var win = Math.min(3, pool.length - 1);
+  var candidates = [], i;
+  for (i = 0; i < pool.length; i++){
+    if (rare ? st.used.indexOf(i) >= 0 : st.recent.indexOf(i) >= 0) continue;
+    if (pool[i] === lastComment) continue;
+    candidates.push(i);
+  }
+  if (!candidates.length){
+    // catégorie épuisée (partie très longue) : on libère la mémoire de la catégorie
+    if (rare) st.used = []; else st.recent = [];
+    for (i = 0; i < pool.length; i++) if (pool[i] !== lastComment) candidates.push(i);
+    if (!candidates.length) for (i = 0; i < pool.length; i++) candidates.push(i);
+  }
+  var idx = candidates[(Math.random() * candidates.length) | 0];
+  st.recent.push(idx);
+  while (st.recent.length > win) st.recent.shift();
+  if (rare && st.used.indexOf(idx) < 0) st.used.push(idx);
+  return pool[idx];
+}
+function fillPiece(tpl, type){ return tpl.replace(/\{P\}/g, FR_NAME_ART[type] || "ta pièce"); }
+
+/* ---------- Génération combinatoire + anti-répétition ----------
+   Pour les catégories de qualité de coup, le prof alterne entre
+   la banque écrite et des répliques assemblées (début + milieu +
+   fin) : chaque assemblage est une phrase complète différente.
+   Les répliques générées déjà entendues dans la partie (60
+   dernières) sont exclues du tirage, en plus de la mémoire
+   anti-répétition de la banque. */
+var comboRecent = [];
+function genCombo(cat){
+  var G = (typeof GEN !== "undefined") ? GEN[cat] : null;
+  if (!G) return null;
+  var d = G.debuts[(Math.random() * G.debuts.length) | 0];
+  var m = G.milieux[(Math.random() * G.milieux.length) | 0];
+  var f = G.fins[(Math.random() * G.fins.length) | 0];
+  return d + " " + m + " " + f;
+}
+function pickTier(cat){
+  var pool = BANK[cat] || BANK.correct;
+  if (typeof GEN !== "undefined" && GEN[cat] && Math.random() < 0.62){
+    for (var t = 0; t < 10; t++){
+      var s = genCombo(cat);
+      if (s && s !== lastComment && comboRecent.indexOf(s) < 0){
+        comboRecent.push(s);
+        while (comboRecent.length > 60) comboRecent.shift();
+        return s;
+      }
+    }
+  }
+  return pick(pool);
+}
+
+/* ---------- Géométrie de l'affichage ---------- */
+function viewXY(sq){
+  var f = fileOf(sq), r = rankOf(sq);
+  return flipped ? { x: 7 - f, y: r } : { x: f, y: 7 - r };
+}
+function sqFromView(x, y){
+  var f = flipped ? 7 - x : x, r = flipped ? y : 7 - y;
+  return r * 8 + f;
+}
+var cellEls = {};
+function buildBoard(){
+  var cells = $("cells"), hits = $("hits");
+  cells.innerHTML = ""; hits.innerHTML = ""; cellEls = {};
+  for (var y = 0; y < 8; y++){
+    for (var x = 0; x < 8; x++){
+      var sq = sqFromView(x, y);
+      var cell = document.createElement("div");
+      cell.className = "cell " + (((fileOf(sq) + rankOf(sq)) % 2 === 0) ? "dark" : "light");
+      if (y === 7){ var cf = document.createElement("span"); cf.className = "coord file"; cf.textContent = FILES[fileOf(sq)]; cell.appendChild(cf); }
+      if (x === 0){ var cr = document.createElement("span"); cr.className = "coord rank"; cr.textContent = rankOf(sq) + 1; cell.appendChild(cr); }
+      cells.appendChild(cell); cellEls[sq] = cell;
+      var hit = document.createElement("button");
+      hit.type = "button"; hit.className = "hit";
+      hit.setAttribute("aria-label", "Case " + sqName(sq));
+      hit.dataset.sq = sq;
+      hit.addEventListener("click", onSquareClick);
+      hits.appendChild(hit);
+    }
+  }
+}
+function renderPieces(anim){
+  var layer = $("pieces"); layer.innerHTML = "";
+  var els = {};
+  for (var sq = 0; sq < 64; sq++){
+    var p = S.board[sq]; if (!p) continue;
+    var el = document.createElement("div");
+    el.className = "piece " + colorOf(p);
+    el.textContent = GLYPH[p.toLowerCase()];
+    var v = viewXY(sq);
+    el.style.transform = "translate(" + v.x * 100 + "%," + v.y * 100 + "%)";
+    layer.appendChild(el); els[sq] = el;
+  }
+  if (anim){
+    if (anim.capGlyph && anim.capturedSq >= 0){
+      var fx = document.createElement("div");
+      fx.className = "piece captured-fx " + anim.capColor;
+      fx.textContent = anim.capGlyph;
+      var cv = viewXY(anim.capturedSq);
+      fx.style.transform = "translate(" + cv.x * 100 + "%," + cv.y * 100 + "%)";
+      $("fx").appendChild(fx);
+      requestAnimationFrame(function(){
+        fx.style.transform = "translate(" + cv.x * 100 + "%," + cv.y * 100 + "%) scale(1.6)";
+        fx.style.opacity = "0";
+      });
+      setTimeout(function(){ fx.remove(); }, 380);
+    }
+    anim.moves.forEach(function(mv){
+      var el = els[mv.to]; if (!el) return;
+      var from = viewXY(mv.from), to = viewXY(mv.to);
+      el.style.transition = "none";
+      el.style.transform = "translate(" + from.x * 100 + "%," + from.y * 100 + "%)";
+      void el.offsetWidth;
+      el.style.transition = "";
+      el.style.transform = "translate(" + to.x * 100 + "%," + to.y * 100 + "%)";
+    });
+  }
+  updateHighlights();
+}
+function updateHighlights(){
+  for (var sq = 0; sq < 64; sq++) cellEls[sq].classList.remove("lastmove", "selected", "incheck");
+  if (lastMove){ cellEls[lastMove.from].classList.add("lastmove"); cellEls[lastMove.to].classList.add("lastmove"); }
+  if (selected >= 0) cellEls[selected].classList.add("selected");
+  if (inCheck(S, S.turn)) cellEls[kingSq(S, S.turn)].classList.add("incheck");
+}
+function renderDots(){
+  var layer = $("dots"); layer.innerHTML = "";
+  selectedMoves.forEach(function(m){
+    var d = document.createElement("div");
+    d.className = "dot" + (m.capture ? " capture" : "");
+    var v = viewXY(m.to);
+    d.style.transform = "translate(" + v.x * 100 + "%," + v.y * 100 + "%)";
+    d.style.left = "0"; d.style.top = "0";
+    layer.appendChild(d);
+  });
+}
+function renderCaptured(){
+  var init = { p:8, n:2, b:2, r:2, q:1 };
+  var onBoard = { w:{}, b:{} };
+  for (var i = 0; i < 64; i++){
+    var p = S.board[i]; if (!p) continue;
+    var c = colorOf(p), t = p.toLowerCase();
+    onBoard[c][t] = (onBoard[c][t] || 0) + 1;
+  }
+  function missing(c){
+    var out = [];
+    ["q","r","b","n","p"].forEach(function(t){
+      var n = (init[t] || 0) - (onBoard[c][t] || 0);
+      for (var j = 0; j < n; j++) out.push(t);
+    });
+    return out;
+  }
+  var lostW = missing("w"), lostB = missing("b");
+  $("capByPlayer").innerHTML = lostB.map(function(t){ return '<span class="cb">' + GLYPH[t] + "</span>"; }).join("");
+  $("capByCpu").innerHTML = lostW.map(function(t){ return '<span class="cw">' + GLYPH[t] + "</span>"; }).join("");
+  var sumW = lostW.reduce(function(a,t){ return a + VAL[t]; }, 0);
+  var sumB = lostB.reduce(function(a,t){ return a + VAL[t]; }, 0);
+  var diff = sumB - sumW;
+  $("capDiff").textContent = diff > 0 ? "Toi : +" + (diff / 100) : diff < 0 ? "Prof Garry : +" + (-diff / 100) : "";
+}
+function renderHistory(){
+  var el = $("historyList"); el.innerHTML = "";
+  if (!moveHistory.length){ el.innerHTML = '<span class="moveHistory-empty">Aucun coup pour l\'instant.</span>'; return; }
+  for (var i = 0; i < moveHistory.length; i += 2){
+    var num = document.createElement("span"); num.className = "num"; num.textContent = (i / 2 + 1) + ".";
+    var w = document.createElement("span"); w.className = "mv" + (i === moveHistory.length - 1 ? " latest" : ""); w.textContent = moveHistory[i].san;
+    var b = document.createElement("span"); b.className = "mv";
+    if (moveHistory[i + 1]){ b.textContent = moveHistory[i + 1].san; if (i + 1 === moveHistory.length - 1) b.classList.add("latest"); }
+    el.appendChild(num); el.appendChild(w); el.appendChild(b);
+  }
+  el.scrollTop = el.scrollHeight;
+}
+function updateEval(){
+  var pct = 1 / (1 + Math.exp(-whiteEval / 300));
+  if (Math.abs(whiteEval) > MATE - 1000) pct = whiteEval > 0 ? 1 : 0;
+  $("evalfill").style.height = (pct * 100).toFixed(1) + "%";
+  $("evalbar").classList.toggle("flipped", flipped);
+  $("evalnum").textContent = Math.abs(whiteEval) > MATE - 1000 ? "Mat" : (whiteEval >= 0 ? "+" : "") + (whiteEval / 100).toFixed(1);
+}
+function updateStatus(){
+  var dot = $("turnDot");
+  dot.classList.toggle("black", S.turn === "b");
+  $("turnText").textContent = gameOver ? "Partie terminée" : thinking ? "Prof Garry réfléchit…" : (S.turn === playerColor ? "À toi de jouer" : "Au tour du prof");
+  var badge = $("checkBadge");
+  if (!gameOver && inCheck(S, S.turn)){
+    badge.textContent = S.turn === playerColor ? "Échec — défends ton roi !" : "Échec au prof !";
+    badge.classList.add("on");
+  } else badge.classList.remove("on");
+  $("statusNote").textContent = "Tu joues les " + (playerColor === "w" ? "Blancs" : "Noirs") + " · Niveau " + level + " — " + LEVELS[level - 1].name;
+  $("thinkingDots").classList.toggle("on", thinking);
+  $("avatar").classList.toggle("thinking", thinking);
+  $("board").classList.toggle("locked", thinking || gameOver);
+  $("undoBtn").disabled = thinking || !moveHistory.length;
+}
+
+/* ---------- Analyse d'un coup du joueur ---------- */
+function queenSq(c){ var t = c === "w" ? "Q" : "q"; for (var i = 0; i < 64; i++) if (S.board[i] === t) return i; return -1; }
+function sliderAttacker(target, by){
+  var f = fileOf(target), r = rankOf(target);
+  var sets = [[DIAG_D, "bq"], [LINE_D, "rq"]];
+  for (var s = 0; s < 2; s++){
+    var dirs = sets[s][0], kinds = sets[s][1];
+    for (var i = 0; i < 4; i++){
+      var nf = f + dirs[i][0], nr = r + dirs[i][1];
+      while (nf >= 0 && nf < 8 && nr >= 0 && nr < 8){
+        var p = S.board[nr * 8 + nf];
+        if (p){
+          if (colorOf(p) === by && kinds.indexOf(p.toLowerCase()) >= 0) return nr * 8 + nf;
+          break;
+        }
+        nf += dirs[i][0]; nr += dirs[i][1];
+      }
+    }
+  }
+  return -1;
+}
+function betweenSq(a, b){
+  var out = [], f1 = fileOf(a), r1 = rankOf(a), f2 = fileOf(b), r2 = rankOf(b);
+  var df = Math.sign(f2 - f1), dr = Math.sign(r2 - r1);
+  if (!(df === 0 || dr === 0 || Math.abs(f2 - f1) === Math.abs(r2 - r1))) return out;
+  var f = f1 + df, r = r1 + dr;
+  while (f !== f2 || r !== r2){ out.push(r * 8 + f); f += df; r += dr; }
+  return out;
+}
+/* Meilleure capture « gratuite » pour le camp `side` dans la position courante. */
+function bestFreeCapture(side){
+  var best = null, moves = legalMoves(S, side);
+  for (var i = 0; i < moves.length; i++){
+    var m = moves[i]; if (!m.capture) continue;
+    var victimSq = m.ep ? m.to + (side === "w" ? -8 : 8) : m.to;
+    var victim = S.board[victimSq]; if (!victim) continue;
+    var v = VAL[victim.toLowerCase()], a = VAL[(S.board[m.from] || "q").toLowerCase()];
+    makeMove(S, m);
+    var defended = isAttacked(S, m.to, opp(side));
+    unmakeMove(S, m);
+    var gain = !defended ? v : (a < v ? v - a : 0);
+    if (gain >= 190 && (!best || gain > best.gain)) best = { gain:gain, victimType:victim.toLowerCase(), victimSq:victimSq };
+  }
+  return best;
+}
+function analyzePlayerMove(m){
+  var pre = rootSearch(S, 2, true);
+  var best = pre.length ? pre[0] : null;
+  var bestScore = best ? best.score : 0;
+  var isBest = !!(best && best.move.from === m.from && best.move.to === m.to && (best.move.promo || null) === (m.promo || null));
+  var qSq = queenSq(playerColor);
+  var queenAttackedBefore = qSq >= 0 && isAttacked(S, qSq, cpuColor);
+  var sliderBefore = qSq >= 0 ? sliderAttacker(qSq, cpuColor) : -1;
+  var victim = m.ep ? "p" : (S.board[m.to] ? S.board[m.to].toLowerCase() : null);
+  makeMove(S, m);
+  var givesCheck = inCheck(S, cpuColor);
+  var oppMoves = legalMoves(S, cpuColor);
+  var isMate = givesCheck && oppMoves.length === 0;
+  var isStale = !givesCheck && oppMoves.length === 0;
+  var hang = bestFreeCapture(cpuColor);
+  var scoreAfter;
+  if (isMate) scoreAfter = MATE - 10;
+  else if (isStale || !oppMoves.length) scoreAfter = 0;
+  else { var post = rootSearch(S, 2, true); scoreAfter = post.length ? -post[0].score : 0; }
+  var queenLineOpened = false;
+  if (qSq >= 0 && !queenAttackedBefore && sliderBefore < 0){
+    var atk = sliderAttacker(queenSq === m.to ? m.to : qSq, cpuColor);
+    var qNow = S.board[m.to] && S.board[m.to].toLowerCase() === "q" ? m.to : qSq;
+    atk = sliderAttacker(qNow, cpuColor);
+    if (atk >= 0 && betweenSq(atk, qNow).indexOf(m.from) >= 0) queenLineOpened = true;
+  }
+  var queenAttackedAfter = qSq >= 0 && isAttacked(S, S.board[m.to] && S.board[m.to].toLowerCase() === "q" ? m.to : qSq, cpuColor);
+  unmakeMove(S, m);
+  var cpLoss = bestScore - scoreAfter; if (cpLoss < 0) cpLoss = 0;
+  var missedMate = bestScore > MATE - 1000 && scoreAfter < MATE - 1000 && !isMate;
+  return { bestScore:bestScore, scoreAfter:scoreAfter, cpLoss:cpLoss, isBest:isBest, givesCheck:givesCheck,
+           isMate:isMate, hang:hang, victim:victim, missedMate:missedMate,
+           queenLineOpened:queenLineOpened, queenAttackedAfter:queenAttackedAfter };
+}
+function tierOf(ctx){
+  if (ctx.cpLoss <= 15) return "brillant";
+  if (ctx.cpLoss <= 45) return ctx.isBest || ctx.givesCheck || ctx.victim ? "brillant" : "excellent";
+  if (ctx.cpLoss <= 90) return "excellent";
+  if (ctx.cpLoss <= 150) return "bon";
+  if (ctx.cpLoss <= 210) return "correct";
+  if (ctx.cpLoss <= 300) return "imprecis";
+  if (ctx.cpLoss <= 450) return "erreur";
+  return "gaffe";
+}
+function commentFor(m, ctx){
+  var pieceType = (S.board[m.from] || "p").toLowerCase();
+  // situations spéciales d'abord
+  if (ctx.isMate) return { text: pick(BANK.victoireJoueur).replace(/\{N\}/g, level + 1), chip: "brillant" };
+  if (ctx.missedMate) { goodStreak = 0; return { text: pick(BANK.matManque), chip: "erreur" }; }
+  if (ctx.queenLineOpened) { goodStreak = 0; return { text: pick(BANK.ligneDame), chip: "dame" }; }
+  if (ctx.hang && ctx.hang.victimType === "q") { goodStreak = 0; return { text: pick(BANK.dame), chip: "dame" }; }
+  if (ctx.hang && ctx.hang.gain >= 290) { goodStreak = 0; return { text: fillPiece(pick(BANK.gratuite), ctx.hang.victimType), chip: "gratuite" }; }
+  if (m.castle) return { text: pick(BANK.roque), chip: "special" };
+  if (m.promo) return { text: pick(BANK.promotion), chip: "special" };
+  var tier = tierOf(ctx);
+  // série de bons coups : compliment sincère UNE SEULE FOIS par palier atteint
+  // (3, puis 5, puis 7 bons coups de suite), chaque palier avec ses propres phrases
+  if (tier === "brillant" || tier === "excellent" || tier === "bon"){
+    goodStreak++;
+    if (goodStreak === 3) return { text: pick(BANK.serie), chip: "serie" };
+    if (goodStreak === 5) return { text: pick(BANK.serie5), chip: "serie" };
+    if (goodStreak === 7) return { text: pick(BANK.serie7), chip: "serie" };
+  } else if (tier === "imprecis" || tier === "erreur" || tier === "gaffe") goodStreak = 0;
+  if (ctx.givesCheck && ctx.cpLoss <= 210) return { text: pick(BANK.echecDonne), chip: "echec" };
+  if (ctx.victim && VAL[ctx.victim] >= 300 && ctx.cpLoss <= 150) return { text: pick(BANK.capture), chip: "capture" };
+  if (ctx.hang && ctx.hang.gain >= 190) { goodStreak = 0; return { text: fillPiece(pick(BANK.gratuite), ctx.hang.victimType), chip: "gratuite" }; }
+  if (ctx.queenAttackedAfter && ctx.cpLoss > 210) { goodStreak = 0; return { text: pick(BANK.dame), chip: "dame" }; }
+  // coup moyen ou tentative ambitieuse ratée : condescendance taquine
+  if ((tier === "correct" || tier === "imprecis") && (ctx.victim || ctx.givesCheck) && Math.random() < 0.6)
+    return { text: pickTier("condescendance"), chip: tier };
+  var text = pickTier(tier);
+  if ((tier === "imprecis" || tier === "erreur" || tier === "gaffe") && Math.random() < 0.45)
+    text += " " + pick(BANK.conseils);
+  return { text: text, chip: tier };
+}
+
+/* ---------- Déroulement des coups ---------- */
+function animMovesFor(m, color){
+  var list = [{ from: m.from, to: m.to }];
+  if (m.castle){
+    var home = rankOf(m.from) * 8;
+    if (m.castle === "K" || m.castle === "k") list.push({ from: home + 7, to: home + 5 });
+    else list.push({ from: home, to: home + 3 });
+  }
+  return list;
+}
+function applyMove(m, mover){
+  var san = toSAN(S, m);
+  var capPiece = m.ep ? (mover === "w" ? "p" : "P") : S.board[m.to];
+  var capSq = m.ep ? m.to + (mover === "w" ? -8 : 8) : (m.capture ? m.to : -1);
+  makeMove(S, m);
+  moveHistory.push({ move: m, san: san, mover: mover });
+  var key = posKey(S);
+  posCounts[key] = (posCounts[key] || 0) + 1;
+  lastMove = { from: m.from, to: m.to };
+  selected = -1; selectedMoves = [];
+  renderPieces({ moves: animMovesFor(m, mover), capturedSq: capSq,
+                 capGlyph: capPiece ? GLYPH[capPiece.toLowerCase()] : null,
+                 capColor: capPiece ? colorOf(capPiece) : null });
+  renderDots(); renderCaptured(); renderHistory();
+  return { san: san, capPiece: capPiece };
+}
+function checkEnd(){
+  var moves = legalMoves(S, S.turn);
+  var key = posKey(S);
+  var result = null;
+  if (moves.length === 0){
+    if (inCheck(S, S.turn)) result = { type: "mate", winner: opp(S.turn) };
+    else result = { type: "draw", reason: "Pat : aucun coup légal, mais pas d'échec." };
+  }
+  else if (S.half >= 100) result = { type: "draw", reason: "Règle des 50 coups." };
+  else if (insufficientMaterial(S)) result = { type: "draw", reason: "Matériel insuffisant pour mater." };
+  else if ((posCounts[key] || 0) >= 3) result = { type: "draw", reason: "Triple répétition de la position." };
+  if (!result) return false;
+  gameOver = true;
+  var title, text, pool, chip = null;
+  $("endNextLevel").style.display = "none";
+  if (result.type === "mate" && result.winner === playerColor){
+    title = "Échec et mat — tu as gagné !";
+    text = "Tu as battu le Prof Garry au niveau " + level + " (" + LEVELS[level - 1].name + ").";
+    pool = level >= 10 ? BANK.victoireJoueur10 : BANK.victoireJoueur;
+    playSound("win");
+    if (level < 10){
+      var nb = $("endNextLevel");
+      nb.textContent = "Niveau " + (level + 1) + " →";
+      nb.style.display = "";
+    }
+  } else if (result.type === "mate"){
+    title = "Échec et mat";
+    text = "Prof Garry remporte la partie au niveau " + level + ". " + (inCheck(S, playerColor) ? "Ton roi n'avait plus aucune issue." : "");
+    pool = BANK.victoireProf; playSound("lose");
+  } else {
+    title = "Partie nulle";
+    text = result.reason;
+    pool = BANK.nulle; playSound("draw");
+  }
+  $("endTitle").textContent = title;
+  $("endText").textContent = text;
+  $("endOverlay").classList.add("on");
+  say(pick(pool).replace(/\{N\}/g, level + 1), chip);
+  updateStatus();
+  return true;
+}
+function doPlayerMove(m){
+  var ctx = analyzePlayerMove(m);
+  var givesCheckSound = ctx.givesCheck;
+  var wasCapture = !!m.capture;
+  applyMove(m, playerColor);
+  whiteEval = playerColor === "w" ? ctx.scoreAfter : -ctx.scoreAfter;
+  if (Math.abs(whiteEval) > MATE - 1000) whiteEval = whiteEval > 0 ? MATE - 1000 : -(MATE - 1000);
+  updateEval(); updateStatus();
+  playSound(wasCapture ? "capture" : givesCheckSound ? "check" : "move");
+  if (checkEnd()) return;
+  var c = commentFor(m, ctx);
+  say(c.text, c.chip);
+  scheduleCpu();
+}
+function scheduleCpu(){
+  thinking = true; updateStatus();
+  setTimeout(cpuMove, 600);
+}
+function cpuMove(){
+  var cfg = LEVELS[level - 1];
+  var root = rootSearch(S, cfg.depth, cfg.q);
+  thinking = false;
+  if (!root.length){ updateStatus(); checkEnd(); return; }
+  var scored = root.map(function(r){ return { move: r.move, s: r.score + (Math.random() * 2 - 1) * cfg.noise }; });
+  var bestS = -Infinity;
+  scored.forEach(function(r){ if (r.s > bestS) bestS = r.s; });
+  var cand = scored.filter(function(r){ return r.s >= bestS - cfg.win; });
+  var chosen = cand[(Math.random() * cand.length) | 0];
+  var chosenRoot = root.filter(function(r){ return r.move === chosen.move; })[0];
+  var victim = chosen.move.ep ? "p" : (S.board[chosen.move.to] ? S.board[chosen.move.to].toLowerCase() : null);
+  var wasCapture = !!chosen.move.capture;
+  applyMove(chosen.move, cpuColor);
+  if (chosenRoot){
+    whiteEval = cpuColor === "w" ? chosenRoot.score : -chosenRoot.score;
+    if (Math.abs(whiteEval) > MATE - 1000) whiteEval = whiteEval > 0 ? MATE - 1000 : -(MATE - 1000);
+  }
+  updateEval(); updateStatus();
+  var cpuCheck = inCheck(S, playerColor);
+  playSound(wasCapture ? "capture" : cpuCheck ? "check" : "move");
+  if (checkEnd()) return;
+  // taquineries du prof après son propre coup marquant
+  if (wasCapture && victim && VAL[victim] >= 300) say(fillPiece(pick(BANK.profCapture), victim), null);
+  else if (cpuCheck) say(pick(BANK.profEchec), null);
+  updateStatus();
+}
+
+/* ---------- Interaction ---------- */
+function onSquareClick(ev){
+  if (thinking || gameOver || S.turn !== playerColor) return;
+  var sq = parseInt(ev.currentTarget.dataset.sq, 10);
+  var p = S.board[sq];
+  if (selected >= 0){
+    var targets = selectedMoves.filter(function(m){ return m.to === sq; });
+    if (targets.length === 1){ doPlayerMove(targets[0]); return; }
+    if (targets.length > 1){ openPromo(targets); return; }
+  }
+  if (p && colorOf(p) === playerColor){
+    selected = sq;
+    selectedMoves = legalMoves(S, playerColor).filter(function(m){ return m.from === sq; });
+    playSound("select");
+  } else { selected = -1; selectedMoves = []; }
+  updateHighlights(); renderDots();
+}
+function openPromo(moves){
+  pendingPromoMoves = moves;
+  var box = $("promoChoices"); box.innerHTML = "";
+  ["q","r","b","n"].forEach(function(t){
+    var b = document.createElement("button");
+    b.type = "button"; b.textContent = GLYPH[t];
+    b.setAttribute("aria-label", "Promouvoir en " + FR_NAME[t]);
+    b.addEventListener("click", function(){
+      var mv = pendingPromoMoves.filter(function(m){ return m.promo === t; })[0];
+      $("promo").classList.remove("on"); pendingPromoMoves = null;
+      if (mv) doPlayerMove(mv);
+    });
+    box.appendChild(b);
+  });
+  $("promo").classList.add("on");
+}
+$("promo").addEventListener("click", function(e){ if (e.target === $("promo")){ $("promo").classList.remove("on"); pendingPromoMoves = null; } });
+
+function rebuildPosCounts(){
+  posCounts = {};
+  var T = newState();
+  posCounts[posKey(T)] = 1;
+  moveHistory.forEach(function(h){ makeMove(T, h.move); var k = posKey(T); posCounts[k] = (posCounts[k] || 0) + 1; });
+}
+function undo(){
+  if (thinking || !moveHistory.length) return;
+  stopGarryVoice();
+  var popped = 0;
+  while (moveHistory.length && popped < 2){
+    var e = moveHistory.pop();
+    unmakeMove(S, e.move);
+    popped++;
+    if (e.mover === playerColor) break;
+  }
+  gameOver = false;
+  $("endOverlay").classList.remove("on");
+  goodStreak = 0;
+  lastMove = moveHistory.length ? { from: moveHistory[moveHistory.length - 1].move.from, to: moveHistory[moveHistory.length - 1].move.to } : null;
+  selected = -1; selectedMoves = [];
+  rebuildPosCounts();
+  renderPieces(null); renderDots(); renderCaptured(); renderHistory();
+  whiteEval = 0; updateEval(); updateStatus();
+  say(pick(BANK.annuler), null);
+}
+function hint(){
+  if (thinking || gameOver || S.turn !== playerColor) return;
+  var res = rootSearch(S, 3, true);
+  if (!res.length) return;
+  var bm = res[0].move;
+  selected = bm.from; selectedMoves = [bm];
+  updateHighlights(); renderDots();
+  var pieceName = FR_NAME[(S.board[bm.from] || "p").toLowerCase()];
+  say(pick(BANK.indice).replace(/\{P\}/g, pieceName).replace(/\{S\}/g, sqName(bm.to)), null);
+}
+
+/* ---------- Nouvelle partie / niveaux / contrôles ---------- */
+function startNewGame(color, silent){
+  stopGarryVoice();
+  S = newState();
+  playerColor = color; cpuColor = opp(color);
+  flipped = color === "b";
+  moveHistory = []; posCounts = {}; lastMove = null;
+  gameOver = false; thinking = false; goodStreak = 0; whiteEval = 0;
+  pickMem = {}; comboRecent = []; // nouvelle partie : les mémoires anti-répétition repartent à zéro
+  selected = -1; selectedMoves = [];
+  posCounts[posKey(S)] = 1;
+  $("endOverlay").classList.remove("on");
+  $("playWhite").classList.toggle("active", color === "w");
+  $("playBlack").classList.toggle("active", color === "b");
+  buildBoard(); renderPieces(null); renderDots(); renderCaptured(); renderHistory(); updateEval(); updateStatus();
+  if (!silent) say(pick(BANK.ouverture), null);
+  else $("bubble").textContent = pick(BANK.ouverture);
+  if (color === "b") scheduleCpu();
+}
+function setLevel(n){
+  level = n;
+  var btns = $("levelGrid").children;
+  for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("active", i === n - 1);
+  $("levelName").textContent = "Niveau " + n + " — " + LEVELS[n - 1].name;
+  $("levelDesc").textContent = LEVELS[n - 1].desc;
+  updateStatus();
+}
+(function buildLevels(){
+  var grid = $("levelGrid");
+  for (var n = 1; n <= 10; n++){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "level-btn"; b.textContent = n;
+    b.setAttribute("aria-label", "Niveau " + n + " : " + LEVELS[n - 1].name);
+    (function(nn){ b.addEventListener("click", function(){ setLevel(nn); playSound("select"); }); })(n);
+    grid.appendChild(b);
+  }
+})();
+$("newGame").addEventListener("click", function(){ startNewGame(playerColor, false); });
+$("endRestart").addEventListener("click", function(){ startNewGame(playerColor, false); });
+$("endNextLevel").addEventListener("click", function(){ if (level < 10) setLevel(level + 1); startNewGame(playerColor, false); });
+$("playWhite").addEventListener("click", function(){ startNewGame("w", false); });
+$("playBlack").addEventListener("click", function(){ startNewGame("b", false); });
+$("undoBtn").addEventListener("click", undo);
+$("hintBtn").addEventListener("click", hint);
+$("flipBtn").addEventListener("click", function(){
+  flipped = !flipped;
+  buildBoard(); renderPieces(null); renderDots(); updateEval(); updateStatus();
+});
+$("soundBtn").addEventListener("click", function(){
+  soundOn = !soundOn;
+  $("soundBtn").textContent = soundOn ? "🔊 Son" : "🔇 Son";
+  if (soundOn) playSound("select");
+});
+$("voiceBtn").addEventListener("click", function(){
+  voiceOn = !voiceOn;
+  $("voiceBtn").textContent = voiceOn ? "🗣️ Voix" : "🤐 Voix";
+  if (!voiceOn) stopGarryVoice();
+  if (voiceOn) speak("Voix du prof réactivée. Tu m'as manqué, avoue.");
+});
+$("resignBtn").addEventListener("click", function(){
+  if (gameOver || thinking) return;
+  gameOver = true;
+  $("endTitle").textContent = "Tu abandonnes";
+  $("endText").textContent = "Prof Garry remporte la partie par abandon au niveau " + level + ".";
+  $("endNextLevel").style.display = "none";
+  $("endOverlay").classList.add("on");
+  playSound("lose");
+  say(pick(BANK.victoireProf), null);
+  updateStatus();
+});
+
+/* ---------- Démarrage ---------- */
+setLevel(3);
+startNewGame("w", true);
+</script>
+</body>
+</html>
