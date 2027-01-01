@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Virage Sudoku — Virage Jeux</title>
+<style>
+:root{
+  --fond:#eceef7; --surface:#ffffff; --encre:#1c1e2e; --encre-douce:#5a5e75;
+  --bordure:#d5d7e6; --accent:#6d28d9; --accent-fort:#5b21b6; --accent-doux:#e6defc;
+  --ambre:#b45309; --ambre-fond:#fef3c7;
+  --sel-case:#aec2ff; --paire-fond:#eef1ff; --meme-fond:#cdd9ff;
+  --stylo:#1e40c9; --erreur:#b3261e; --erreur-fond:#fdecea; --donne:#1c1e2e;
+  --ombre:0 10px 30px rgba(28,20,80,.14);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --fond:#12121f; --surface:#1d1d2e; --encre:#eceaf8; --encre-douce:#a6a8c4;
+    --bordure:#3a3a58; --accent:#a78bfa; --accent-fort:#c4b5fd; --accent-doux:#322a55;
+    --ambre:#fbbf24; --ambre-fond:#3a2c07;
+    --sel-case:#3d55a8; --paire-fond:#23233c; --meme-fond:#31407a;
+    --stylo:#7ea0ff; --erreur:#ffb4ab; --erreur-fond:#4a2320; --donne:#eceaf8;
+    --ombre:0 10px 30px rgba(0,0,0,.5);
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--fond);color:var(--encre);font-family:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+header.bandeau{background:linear-gradient(135deg,#4c1d95 0%,#6d28d9 55%,#7c3aed 100%);color:#fff;padding:18px 16px 14px;text-align:center}
+header.bandeau h1{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:.5px}
+header.bandeau p{margin:4px 0 0;opacity:.9;font-size:14px}
+main{max-width:1060px;margin:0 auto;padding:14px}
+button{font-family:inherit;cursor:pointer;border:1px solid var(--bordure);background:var(--surface);color:var(--encre);border-radius:10px;padding:9px 14px;font-size:15px;min-height:40px}
+button:hover{border-color:var(--accent)}
+button.choisi{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.primaire{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+.rang{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+.rang .etiquette{font-weight:600;margin-right:4px}
+.carte{background:var(--surface);border:1px solid var(--bordure);border-radius:14px;padding:14px;box-shadow:var(--ombre)}
+.cache{display:none !important}
+.haut-jeu{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.compteurs{display:flex;flex-wrap:wrap;gap:8px}
+.compteur{background:var(--accent-doux);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+.compteur.chrono{background:var(--ambre-fond);color:var(--ambre)}
+.msg{min-height:22px;font-weight:600;margin-top:8px}
+.msg.erreur{color:var(--erreur)}
+footer{text-align:center;color:var(--encre-douce);font-size:13px;padding:18px}
+/* Plateau Sudoku */
+.plateau-wrap{max-width:520px;margin:12px auto 0;width:100%}
+.plateau{display:grid;grid-template-columns:repeat(9,1fr);width:100%;aspect-ratio:1/1;background:var(--surface);border:3px solid var(--encre);border-radius:8px;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.case{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--bordure);border-bottom:1px solid var(--bordure);font-size:clamp(18px,5.4vw,30px);line-height:1;cursor:pointer;min-height:0}
+.case:nth-child(9n){border-right:none}
+.case:nth-child(n+73){border-bottom:none}
+.case.bd-droite{border-right:2px solid var(--encre)}
+.case.bd-bas{border-bottom:2px solid var(--encre)}
+.case.donne{font-weight:800;color:var(--donne);cursor:default}
+.case.joueur{color:var(--stylo);font-weight:600}
+.case.indice-donne{color:var(--ambre);font-weight:800;cursor:default}
+.case.paire{background:var(--paire-fond)}
+.case.meme{background:var(--meme-fond)}
+.case.sel{background:var(--sel-case)}
+.case.faux{background:var(--erreur-fond);color:var(--erreur)}
+.case .notes{position:absolute;inset:1px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+.case .notes span{display:flex;align-items:center;justify-content:center;font-size:clamp(8px,2.2vw,12px);color:var(--encre-douce);font-weight:600;line-height:1}
+/* Pavé numérique */
+.pave{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;max-width:520px;margin:12px auto 0}
+.pave button{font-size:clamp(17px,4.6vw,24px);font-weight:700;padding:10px 0;color:var(--stylo)}
+.pave button.epuise{opacity:.3}
+.outils{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px;margin:10px auto 0}
+.outils button{flex:1 1 100px}
+dialog{border:1px solid var(--bordure);border-radius:14px;background:var(--surface);color:var(--encre);padding:22px;max-width:min(92vw,430px);width:100%;text-align:center}
+dialog::backdrop{background:rgba(10,8,30,.55)}
+dialog h2{margin-top:0}
+dialog .stats{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.regles{color:var(--encre-douce);line-height:1.55;font-size:15px}
+</style>
+</head>
+<body>
+<header class="bandeau">
+  <h1>🔢 Sudoku</h1>
+  <p>Le classique des chiffres, 100 % d'ici — Virage Jeux</p>
+</header>
+<main>
+  <!-- ACCUEIL -->
+  <section id="ecran-accueil">
+    <div class="carte">
+      <div class="rang"><span class="etiquette">Niveau :</span>
+        <button data-niveau="facile" class="btn-niveau choisi">🟢 Facile</button>
+        <button data-niveau="moyen" class="btn-niveau">🟡 Moyen</button>
+        <button data-niveau="difficile" class="btn-niveau">🟠 Difficile</button>
+        <button data-niveau="expert" class="btn-niveau">🔴 Expert</button>
+      </div>
+      <p id="info-niveau" class="regles" style="margin:4px 0 0"></p>
+      <div class="rang">
+        <button id="btn-nouvelle" class="primaire">▶️ Nouvelle partie</button>
+        <button id="btn-reprendre" class="cache">↩️ Reprendre la partie en cours</button>
+      </div>
+      <p class="regles">Remplis la grille : chaque ligne, chaque colonne et chaque bloc de 3×3 doit contenir les chiffres de 1 à 9, une seule fois chacun. Toutes nos grilles ont <strong>une seule solution</strong>. Tu disposes de <strong>3 indices</strong> par partie, d'un mode <strong>notes au crayon</strong>, d'un chrono et d'un compteur d'erreurs — sans jamais être bloqué. La partie en cours se sauvegarde toute seule sur ton appareil.</p>
+      <p id="msg-generation" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- JEU -->
+  <section id="ecran-jeu" class="cache">
+    <div class="carte">
+      <div class="haut-jeu">
+        <div class="compteurs">
+          <span class="compteur" id="compteur-niveau">Niveau</span>
+          <span class="compteur chrono">⏱️ <span id="compteur-chrono">00:00</span></span>
+          <span class="compteur">Erreurs : <span id="compteur-erreurs">0</span></span>
+          <span class="compteur">💡 Indices : <span id="compteur-indices">3</span></span>
+        </div>
+        <div class="compteurs">
+          <button id="btn-accueil">🏠 Accueil</button>
+          <button id="btn-recommencer">🔄 Nouvelle partie</button>
+        </div>
+      </div>
+      <div class="plateau-wrap">
+        <div class="plateau" id="plateau" role="grid" aria-label="Grille de Sudoku"></div>
+      </div>
+      <div class="pave" id="pave"></div>
+      <div class="outils">
+        <button id="btn-notes">✏️ Notes : non</button>
+        <button id="btn-indice">💡 Indice</button>
+        <button id="btn-effacer">⌫ Effacer</button>
+      </div>
+      <p class="msg" id="msg-jeu"></p>
+    </div>
+  </section>
+</main>
+<footer>Virage Sudoku — un jeu Virage Jeux • Grilles originales générées par notre moteur, solution unique garantie.<br>© 2027 Virage Digital QC — Tous droits réservés.</footer>
+
+<dialog id="dlg-victoire">
+  <h2>🎉 Grille réussie!</h2>
+  <p id="victoire-texte">Bravo!</p>
+  <div class="stats">
+    <span class="compteur chrono">⏱️ <span id="victoire-temps">00:00</span></span>
+    <span class="compteur">Erreurs : <span id="victoire-erreurs">0</span></span>
+    <span class="compteur" id="victoire-niveau">Niveau</span>
+  </div>
+  <div class="rang" style="justify-content:center">
+    <button id="btn-victoire-nouvelle" class="primaire">▶️ Nouvelle partie</button>
+    <button id="btn-victoire-accueil">🏠 Accueil</button>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/*ENGINE-START*/
+/* ===== Moteur Virage Sudoku — Virage Jeux =====
+   Générateur de grilles à solution unique garantie,
+   solveur par retour arrière (masques de bits, heuristique MRV)
+   et gradation par techniques de résolution logique. */
+
+function mulberry32(graine){
+  let a = graine >>> 0;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+let rngAleatoire = mulberry32((Date.now() ^ 0x9E3779B9) >>> 0);
+function definirGraine(g){ rngAleatoire = mulberry32(g >>> 0); }
+function alea(n){ return Math.floor(rngAleatoire() * n); }
+function melanger(tab){
+  const t = tab.slice();
+  for(let i = t.length - 1; i > 0; i--){ const j = alea(i + 1); const x = t[i]; t[i] = t[j]; t[j] = x; }
+  return t;
+}
+
+const LIGNE = i => Math.floor(i / 9);
+const COL = i => i % 9;
+const BLOC = i => Math.floor(LIGNE(i) / 3) * 3 + Math.floor(COL(i) / 3);
+const UNITES = (() => {
+  const u = [];
+  for(let r = 0; r < 9; r++) u.push(Array.from({length:9}, (_,c) => r * 9 + c));
+  for(let c = 0; c < 9; c++) u.push(Array.from({length:9}, (_,r) => r * 9 + c));
+  for(let br = 0; br < 3; br++) for(let bc = 0; bc < 3; bc++){
+    const b = [];
+    for(let r = 0; r < 3; r++) for(let c = 0; c < 3; c++) b.push((br * 3 + r) * 9 + bc * 3 + c);
+    u.push(b);
+  }
+  return u;
+})();
+const PAIRES = (() => {
+  const p = [];
+  for(let i = 0; i < 81; i++){
+    const s = new Set();
+    for(const u of UNITES) if(u.includes(i)) for(const j of u) if(j !== i) s.add(j);
+    p.push([...s]);
+  }
+  return p;
+})();
+function popcount(x){ let n = 0; while(x){ x &= x - 1; n++; } return n; }
+
+/* Compte les solutions (arrêt à « limite »). Grille = tableau de 81 entiers (0 = vide). */
+function compterSolutions(grille, limite){
+  const g = grille.slice();
+  const lignes = new Array(9).fill(0), cols = new Array(9).fill(0), blocs = new Array(9).fill(0);
+  for(let i = 0; i < 81; i++){
+    const v = g[i];
+    if(v){ const bit = 1 << (v - 1); lignes[LIGNE(i)] |= bit; cols[COL(i)] |= bit; blocs[BLOC(i)] |= bit; }
+  }
+  let compte = 0;
+  (function rec(){
+    if(compte >= limite) return;
+    let meilleur = -1, meilleurMasque = 0, meilleurNb = 10;
+    for(let i = 0; i < 81; i++){
+      if(g[i] === 0){
+        const m = (~(lignes[LIGNE(i)] | cols[COL(i)] | blocs[BLOC(i)])) & 0x1FF;
+        const nb = popcount(m);
+        if(nb === 0) return;
+        if(nb < meilleurNb){ meilleurNb = nb; meilleur = i; meilleurMasque = m; if(nb === 1) break; }
+      }
+    }
+    if(meilleur === -1){ compte++; return; }
+    const i = meilleur, r = LIGNE(i), c = COL(i), b = BLOC(i);
+    let m = meilleurMasque;
+    while(m){
+      const bit = m & -m; m ^= bit;
+      g[i] = 32 - Math.clz32(bit);
+      lignes[r] |= bit; cols[c] |= bit; blocs[b] |= bit;
+      rec();
+      lignes[r] &= ~bit; cols[c] &= ~bit; blocs[b] &= ~bit; g[i] = 0;
+      if(compte >= limite) return;
+    }
+  })();
+  return compte;
+}
+
+/* Retourne une solution complète (la première trouvée) ou null. */
+function resoudre(grille){
+  const g = grille.slice();
+  const lignes = new Array(9).fill(0), cols = new Array(9).fill(0), blocs = new Array(9).fill(0);
+  for(let i = 0; i < 81; i++){
+    const v = g[i];
+    if(v){ const bit = 1 << (v - 1); lignes[LIGNE(i)] |= bit; cols[COL(i)] |= bit; blocs[BLOC(i)] |= bit; }
+  }
+  function rec(){
+    let meilleur = -1, meilleurMasque = 0, meilleurNb = 10;
+    for(let i = 0; i < 81; i++){
+      if(g[i] === 0){
+        const m = (~(lignes[LIGNE(i)] | cols[COL(i)] | blocs[BLOC(i)])) & 0x1FF;
+        const nb = popcount(m);
+        if(nb === 0) return false;
+        if(nb < meilleurNb){ meilleurNb = nb; meilleur = i; meilleurMasque = m; if(nb === 1) break; }
+      }
+    }
+    if(meilleur === -1) return true;
+    const i = meilleur, r = LIGNE(i), c = COL(i), b = BLOC(i);
+    let m = meilleurMasque;
+    while(m){
+      const bit = m & -m; m ^= bit;
+      g[i] = 32 - Math.clz32(bit);
+      lignes[r] |= bit; cols[c] |= bit; blocs[b] |= bit;
+      if(rec()) return true;
+      lignes[r] &= ~bit; cols[c] &= ~bit; blocs[b] &= ~bit; g[i] = 0;
+    }
+    return false;
+  }
+  return rec() ? g : null;
+}
+
+/* Génère une grille complète valide. */
+function grilleComplete(){
+  const g = new Array(81).fill(0);
+  const lignes = new Array(9).fill(0), cols = new Array(9).fill(0), blocs = new Array(9).fill(0);
+  function rec(pos){
+    if(pos === 81) return true;
+    let meilleur = -1, meilleurMasque = 0, meilleurNb = 10;
+    for(let i = 0; i < 81; i++){
+      if(g[i] === 0){
+        const m = (~(lignes[LIGNE(i)] | cols[COL(i)] | blocs[BLOC(i)])) & 0x1FF;
+        const nb = popcount(m);
+        if(nb === 0) return false;
+        if(nb < meilleurNb){ meilleurNb = nb; meilleur = i; meilleurMasque = m; if(nb === 1) break; }
+      }
+    }
+    const i = meilleur, r = LIGNE(i), c = COL(i), b = BLOC(i);
+    const bits = [];
+    let m = meilleurMasque;
+    while(m){ const bit = m & -m; m ^= bit; bits.push(bit); }
+    for(const bit of melanger(bits)){
+      g[i] = 32 - Math.clz32(bit);
+      lignes[r] |= bit; cols[c] |= bit; blocs[b] |= bit;
+      if(rec(pos + 1)) return true;
+      lignes[r] &= ~bit; cols[c] &= ~bit; blocs[b] &= ~bit; g[i] = 0;
+    }
+    return false;
+  }
+  rec(0);
+  return g;
+}
+
+/* ----- Gradation par techniques -----
+   Échelle : 0 = simples seuls (nu + caché)
+             1 = + paires/triples (nus et cachés)
+             2 = + interactions bloc-ligne (pointage, réduction)
+             3 = + X-Wing, Swordfish
+             4 = au-delà (chaînes / essais)                     */
+function candidatsInitiaux(grille){
+  const cand = new Array(81).fill(0);
+  for(let i = 0; i < 81; i++){
+    if(grille[i] === 0){
+      let utilises = 0;
+      for(const j of PAIRES[i]) if(grille[j]) utilises |= 1 << (grille[j] - 1);
+      cand[i] = (~utilises) & 0x1FF;
+    }
+  }
+  return cand;
+}
+function noterTechniques(grille){
+  const g = grille.slice();
+  const cand = candidatsInitiaux(g);
+  let niveauMax = 0;
+  const poser = (i, bit) => {
+    g[i] = 32 - Math.clz32(bit); cand[i] = 0;
+    for(const j of PAIRES[i]) cand[j] &= ~bit;
+  };
+  const eliminer = (i, bit) => {
+    if(cand[i] & bit){ cand[i] &= ~bit; return true; }
+    return false;
+  };
+  function simples(){
+    let progres = false;
+    for(let i = 0; i < 81; i++){
+      if(g[i] === 0){
+        if(cand[i] === 0) return "bloque";
+        if(popcount(cand[i]) === 1){ poser(i, cand[i]); progres = true; }
+      }
+    }
+    for(const u of UNITES){
+      for(let d = 1; d <= 9; d++){
+        const bit = 1 << (d - 1);
+        let trouve = false; const vides = [];
+        for(const i of u){
+          if(g[i] === d){ trouve = true; break; }
+          if(g[i] === 0 && (cand[i] & bit)) vides.push(i);
+        }
+        if(!trouve){
+          if(vides.length === 0) return "bloque";
+          if(vides.length === 1){ poser(vides[0], bit); progres = true; }
+        }
+      }
+    }
+    return progres ? "progres" : "rien";
+  }
+  function pairesTriples(){
+    let progres = false;
+    for(const u of UNITES){
+      const vides = u.filter(i => g[i] === 0);
+      // paires nues
+      for(let a = 0; a < vides.length; a++) for(let b = a + 1; b < vides.length; b++){
+        const m = cand[vides[a]] | cand[vides[b]];
+        if(cand[vides[a]] === cand[vides[b]] && popcount(cand[vides[a]]) === 2){
+          for(const i of vides) if(i !== vides[a] && i !== vides[b]){
+            if(eliminer(i, cand[vides[a]])) progres = true;
+          }
+        }
+        void m;
+      }
+      // triples nus
+      for(let a = 0; a < vides.length; a++) for(let b = a + 1; b < vides.length; b++) for(let c = b + 1; c < vides.length; c++){
+        const m = cand[vides[a]] | cand[vides[b]] | cand[vides[c]];
+        if(popcount(m) === 3){
+          for(const i of vides) if(i !== vides[a] && i !== vides[b] && i !== vides[c]){
+            let touche = false, mm = m;
+            while(mm){ const bit = mm & -mm; mm ^= bit; if(eliminer(i, bit)) touche = true; }
+            if(touche) progres = true;
+          }
+        }
+      }
+      // paires cachées
+      for(let d1 = 1; d1 <= 9; d1++) for(let d2 = d1 + 1; d2 <= 9; d2++){
+        const b1 = 1 << (d1 - 1), b2 = 1 << (d2 - 1);
+        const p1 = vides.filter(i => cand[i] & b1), p2 = vides.filter(i => cand[i] & b2);
+        const union = [...new Set([...p1, ...p2])];
+        if(p1.length && p2.length && union.length === 2){
+          for(const i of union){
+            const garde = cand[i] & (b1 | b2);
+            if(cand[i] !== garde){ cand[i] = garde; progres = true; }
+          }
+        }
+      }
+      // triples cachés
+      for(let d1 = 1; d1 <= 9; d1++) for(let d2 = d1 + 1; d2 <= 9; d2++) for(let d3 = d2 + 1; d3 <= 9; d3++){
+        const bits = (1 << (d1 - 1)) | (1 << (d2 - 1)) | (1 << (d3 - 1));
+        const pos = vides.filter(i => cand[i] & bits);
+        if(pos.length === 3 && [d1, d2, d3].every(d => pos.some(i => cand[i] & (1 << (d - 1))))){
+          for(const i of pos){
+            const garde = cand[i] & bits;
+            if(cand[i] !== garde){ cand[i] = garde; progres = true; }
+          }
+        }
+      }
+    }
+    return progres;
+  }
+  function interactionsBloc(){
+    let progres = false;
+    // Pointage : un chiffre confiné à une ligne/colonne dans un bloc
+    for(let b = 0; b < 9; b++){
+      const cellulesBloc = UNITES[18 + b];
+      for(let d = 1; d <= 9; d++){
+        const bit = 1 << (d - 1);
+        const pos = cellulesBloc.filter(i => g[i] === 0 && (cand[i] & bit));
+        if(pos.length >= 2){
+          const lignesPos = [...new Set(pos.map(LIGNE))], colsPos = [...new Set(pos.map(COL))];
+          if(lignesPos.length === 1){
+            for(let c = 0; c < 9; c++){
+              const i = lignesPos[0] * 9 + c;
+              if(BLOC(i) !== b && g[i] === 0 && eliminer(i, bit)) progres = true;
+            }
+          }
+          if(colsPos.length === 1){
+            for(let r = 0; r < 9; r++){
+              const i = r * 9 + colsPos[0];
+              if(BLOC(i) !== b && g[i] === 0 && eliminer(i, bit)) progres = true;
+            }
+          }
+        }
+      }
+    }
+    // Réduction bloc-ligne : un chiffre confiné à un bloc dans une ligne/colonne
+    for(let r = 0; r < 9; r++){
+      for(let d = 1; d <= 9; d++){
+        const bit = 1 << (d - 1);
+        const pos = UNITES[r].filter(i => g[i] === 0 && (cand[i] & bit));
+        if(pos.length >= 2){
+          const blocsPos = [...new Set(pos.map(BLOC))];
+          if(blocsPos.length === 1){
+            for(const i of UNITES[18 + blocsPos[0]]) if(LIGNE(i) !== r && g[i] === 0 && eliminer(i, bit)) progres = true;
+          }
+        }
+      }
+    }
+    for(let c = 0; c < 9; c++){
+      for(let d = 1; d <= 9; d++){
+        const bit = 1 << (d - 1);
+        const pos = UNITES[9 + c].filter(i => g[i] === 0 && (cand[i] & bit));
+        if(pos.length >= 2){
+          const blocsPos = [...new Set(pos.map(BLOC))];
+          if(blocsPos.length === 1){
+            for(const i of UNITES[18 + blocsPos[0]]) if(COL(i) !== c && g[i] === 0 && eliminer(i, bit)) progres = true;
+          }
+        }
+      }
+    }
+    return progres;
+  }
+  function xyWing(){
+    let progres = false;
+    const cellules2 = [];
+    for(let i = 0; i < 81; i++) if(g[i] === 0 && popcount(cand[i]) === 2) cellules2.push(i);
+    for(const pivot of cellules2){
+      const bitsPivot = [];
+      let mp = cand[pivot];
+      while(mp){ const bit = mp & -mp; mp ^= bit; bitsPivot.push(bit); }
+      const [bA, bB] = bitsPivot;
+      const pincesA = [], pincesB = [];
+      for(const j of PAIRES[pivot]){
+        if(g[j] === 0 && popcount(cand[j]) === 2){
+          if((cand[j] & bA) && !(cand[j] & bB)) pincesA.push(j);
+          else if((cand[j] & bB) && !(cand[j] & bA)) pincesB.push(j);
+        }
+      }
+      for(const pa of pincesA) for(const pb of pincesB){
+        const commun = cand[pa] & cand[pb];
+        if(popcount(commun) === 1){
+          // toute case qui voit les deux pinces perd le candidat commun
+          for(let i = 0; i < 81; i++){
+            if(i !== pa && i !== pb && g[i] === 0 && PAIRES[pa].includes(i) && PAIRES[pb].includes(i)){
+              if(eliminer(i, commun)) progres = true;
+            }
+          }
+        }
+      }
+    }
+    return progres;
+  }
+  function poissons(){
+    let progres = false;
+    // X-Wing et Swordfish sur lignes puis colonnes
+    for(const taille of [2, 3]){
+      for(let d = 1; d <= 9; d++){
+        const bit = 1 << (d - 1);
+        // sur les lignes
+        const lignesCand = [];
+        for(let r = 0; r < 9; r++){
+          const cs = [];
+          for(let c = 0; c < 9; c++){ const i = r * 9 + c; if(g[i] === 0 && (cand[i] & bit)) cs.push(c); }
+          lignesCand.push(cs);
+        }
+        for(let a = 0; a < 9; a++){
+          if(lignesCand[a].length < 2 || lignesCand[a].length > taille) continue;
+          const groupe = [a];
+          for(let b = a + 1; b < 9 && groupe.length < taille; b++){
+            if(lignesCand[b].length >= 2 && lignesCand[b].every(c => lignesCand[a].includes(c))) groupe.push(b);
+          }
+          if(groupe.length === taille){
+            const colsSet = [...new Set(groupe.flatMap(r => lignesCand[r]))];
+            if(colsSet.length === taille){
+              for(let r = 0; r < 9; r++) if(!groupe.includes(r)){
+                for(const c of colsSet){ const i = r * 9 + c; if(g[i] === 0 && eliminer(i, bit)) progres = true; }
+              }
+            }
+          }
+        }
+        // sur les colonnes
+        const colsCand = [];
+        for(let c = 0; c < 9; c++){
+          const rs = [];
+          for(let r = 0; r < 9; r++){ const i = r * 9 + c; if(g[i] === 0 && (cand[i] & bit)) rs.push(r); }
+          colsCand.push(rs);
+        }
+        for(let a = 0; a < 9; a++){
+          if(colsCand[a].length < 2 || colsCand[a].length > taille) continue;
+          const groupe = [a];
+          for(let b = a + 1; b < 9 && groupe.length < taille; b++){
+            if(colsCand[b].length >= 2 && colsCand[b].every(r => colsCand[a].includes(r))) groupe.push(b);
+          }
+          if(groupe.length === taille){
+            const lignesSet = [...new Set(groupe.flatMap(c => colsCand[c]))];
+            if(lignesSet.length === taille){
+              for(let c = 0; c < 9; c++) if(!groupe.includes(c)){
+                for(const r of lignesSet){ const i = r * 9 + c; if(g[i] === 0 && eliminer(i, bit)) progres = true; }
+              }
+            }
+          }
+        }
+      }
+    }
+    return progres;
+  }
+  let termine = false;
+  for(let garde = 0; garde < 200 && !termine; garde++){
+    const pleines = g.every(v => v !== 0);
+    if(pleines){ termine = true; break; }
+    const s = simples();
+    if(s === "bloque") break;
+    if(s === "progres") continue;
+    // aucun simple possible : monter d'un cran de technique
+    if(niveauMax < 1){ niveauMax = 1; }
+    if(pairesTriples()) continue;
+    if(niveauMax < 2){ niveauMax = 2; }
+    if(interactionsBloc()) continue;
+    if(niveauMax < 3){ niveauMax = 3; }
+    if(poissons()) continue;
+    if(xyWing()) continue;
+    niveauMax = 4;
+    break;
+  }
+  if(!termine && g.every(v => v !== 0)) termine = true;
+  return { grade: niveauMax, resoluParLogique: termine };
+}
+
+/* ----- Niveaux de difficulté ----- */
+const NIVEAUX = {
+  facile:    { etiquette: "Facile",    donneesMin: 40, donneesMax: 46, gradeMin: 0, gradeMax: 0 },
+  moyen:     { etiquette: "Moyen",     donneesMin: 29, donneesMax: 34, gradeMin: 1, gradeMax: 2 },
+  difficile: { etiquette: "Difficile", donneesMin: 25, donneesMax: 30, gradeMin: 2, gradeMax: 3 },
+  expert:    { etiquette: "Expert",    donneesMin: 22, donneesMax: 27, gradeMin: 3, gradeMax: 4 }
+};
+
+/* Creuse des cases (par paires symétriques) en gardant la solution unique. */
+function creuser(solution, cibleDonnees){
+  const puzzle = solution.slice();
+  let donnees = 81;
+  const ordre = melanger(Array.from({length: 81}, (_, i) => i));
+  for(const i of ordre){
+    if(donnees <= cibleDonnees) break;
+    const j = 80 - i;
+    const aRetirer = (j !== i && puzzle[j] !== 0) ? [i, j] : [i];
+    if(puzzle[i] === 0) continue;
+    if(donnees - aRetirer.length < cibleDonnees && aRetirer.length === 2 && donnees - 1 >= cibleDonnees){
+      // retirer une seule case de la paire pour ne pas dépasser la cible
+      const sauve = puzzle[i];
+      puzzle[i] = 0;
+      if(compterSolutions(puzzle, 2) === 1){ donnees--; }
+      else puzzle[i] = sauve;
+      continue;
+    }
+    const sauves = aRetirer.map(k => puzzle[k]);
+    for(const k of aRetirer) puzzle[k] = 0;
+    if(compterSolutions(puzzle, 2) === 1){ donnees -= aRetirer.length; }
+    else aRetirer.forEach((k, idx) => { puzzle[k] = sauves[idx]; });
+  }
+  return { puzzle, donnees };
+}
+
+/* Génère un puzzle du niveau demandé : on creuse profond, puis on ajuste —
+   rajouter des données pour adoucir le grade, en retirer pour le durcir —
+   jusqu'à tomber dans la bande du niveau (solution unique + grade + données). */
+function genererPuzzle(niveauCle){
+  const niv = NIVEAUX[niveauCle];
+  let meilleur = null;
+  for(let tentative = 0; tentative < 80; tentative++){
+    const solution = grilleComplete();
+    const cibleBasse = Math.max(20, niv.donneesMin - 5);
+    let { puzzle, donnees } = creuser(solution, cibleBasse);
+    let note = noterTechniques(puzzle);
+    // Adoucir : rajouter des données tant que le grade dépasse la bande
+    for(let garde = 0; note.grade > niv.gradeMax && donnees < niv.donneesMax && garde < 81; garde++){
+      const vides = [];
+      for(let i = 0; i < 81; i++) if(puzzle[i] === 0) vides.push(i);
+      if(!vides.length) break;
+      const k = vides[alea(vides.length)];
+      puzzle[k] = solution[k]; donnees++;
+      note = noterTechniques(puzzle);
+    }
+    // Compléter : si le creusage est descendu sous le plancher de données du niveau,
+    // rajouter des données (la solution unique est préservée, le grade ne peut que baisser).
+    // Au niveau Facile, on vise un peu au-dessus du plancher pour varier les grilles.
+    const plancher = niv.donneesMin + (niveauCle === "facile" ? alea(5) : 0);
+    while(donnees < plancher){
+      const vides = [];
+      for(let i = 0; i < 81; i++) if(puzzle[i] === 0) vides.push(i);
+      if(!vides.length) break;
+      const k = vides[alea(vides.length)];
+      puzzle[k] = solution[k]; donnees++;
+    }
+    note = noterTechniques(puzzle);
+    // Durcir : retirer des données (solution unique vérifiée) tant que le grade est sous la bande
+    for(let garde = 0; note.grade < niv.gradeMin && donnees > 21 && garde < 81; garde++){
+      const pleines = [];
+      for(let i = 0; i < 81; i++) if(puzzle[i] !== 0) pleines.push(i);
+      let retire = false;
+      for(const k of melanger(pleines)){
+        const sauve = puzzle[k];
+        puzzle[k] = 0;
+        if(compterSolutions(puzzle, 2) === 1){ donnees--; retire = true; break; }
+        puzzle[k] = sauve;
+      }
+      if(!retire) break;
+      note = noterTechniques(puzzle);
+    }
+    const candidat = { puzzle, solution, donnees, grade: note.grade, niveau: niveauCle };
+    if(donnees >= niv.donneesMin && donnees <= niv.donneesMax && note.grade >= niv.gradeMin && note.grade <= niv.gradeMax){
+      return candidat;
+    }
+    const distance = Math.abs(note.grade - Math.min(Math.max(note.grade, niv.gradeMin), niv.gradeMax)) * 3
+      + Math.max(0, niv.donneesMin - donnees) + Math.max(0, donnees - niv.donneesMax);
+    if(!meilleur || distance < meilleur.distance) meilleur = { ...candidat, distance };
+  }
+  return meilleur;
+}
+/*ENGINE-END*/
+</script>
+<script>
+"use strict";
+/* ===== Interface du jeu ===== */
+const $ = id => document.getElementById(id);
+const CLE_SAUVEGARDE = "virage-sudoku-save-v1";
+const INFOS_NIVEAUX = {
+  facile: "Pour se réchauffer : beaucoup de chiffres donnés, résolution par déductions simples seulement.",
+  moyen: "Il faudra commencer à croiser les informations : paires et triples entrent en jeu.",
+  difficile: "Moins de chiffres, plus de logique : interactions entre blocs, lignes et colonnes.",
+  expert: "Pour les mordus : très peu de chiffres et des techniques avancées (X-Wing, Swordfish…)."
+};
+
+let niveauChoisi = "facile";
+let partie = null; // {puzzle, solution, entrees[], notes[][], verrouillees[], erreurs, indices, secondes, niveau, terminee}
+let selection = -1;
+let modeNotes = false;
+let minuteur = null;
+
+function formatTemps(s){
+  const m = Math.floor(s / 60), ss = s % 60;
+  return String(m).padStart(2, "0") + ":" + String(ss).padStart(2, "0");
+}
+
+/* ----- Sauvegarde locale ----- */
+function sauvegarder(){
+  if(!partie){ localStorage.removeItem(CLE_SAUVEGARDE); return; }
+  localStorage.setItem(CLE_SAUVEGARDE, JSON.stringify({
+    puzzle: partie.puzzle, solution: partie.solution,
+    entrees: partie.entrees, notes: partie.notes,
+    verrouillees: partie.verrouillees,
+    erreurs: partie.erreurs, indices: partie.indices,
+    secondes: partie.secondes, niveau: partie.niveau, terminee: partie.terminee
+  }));
+  majBoutonReprendre();
+}
+function chargerSauvegarde(){
+  try{
+    const brut = localStorage.getItem(CLE_SAUVEGARDE);
+    if(!brut) return null;
+    const d = JSON.parse(brut);
+    if(!d || !Array.isArray(d.puzzle) || d.puzzle.length !== 81) return null;
+    return d;
+  }catch(e){ return null; }
+}
+function majBoutonReprendre(){
+  const s = chargerSauvegarde();
+  $("btn-reprendre").classList.toggle("cache", !(s && !s.terminee));
+}
+
+/* ----- Démarrage d'une partie ----- */
+function demarrerNouvelle(niveau){
+  $("msg-generation").textContent = "⏳ Génération d'une grille à solution unique…";
+  setTimeout(() => {
+    const gen = genererPuzzle(niveau);
+    partie = {
+      puzzle: gen.puzzle, solution: gen.solution,
+      entrees: new Array(81).fill(0),
+      notes: Array.from({length: 81}, () => []),
+      verrouillees: new Array(81).fill(false),
+      erreurs: 0, indices: 3, secondes: 0,
+      niveau, terminee: false
+    };
+    selection = -1; modeNotes = false;
+    $("msg-generation").textContent = "";
+    ouvrirEcranJeu();
+    sauvegarder();
+  }, 30);
+}
+function reprendrePartie(){
+  const d = chargerSauvegarde();
+  if(!d) return;
+  partie = d;
+  selection = -1; modeNotes = false;
+  ouvrirEcranJeu();
+}
+function ouvrirEcranJeu(){
+  $("ecran-accueil").classList.add("cache");
+  $("ecran-jeu").classList.remove("cache");
+  $("compteur-niveau").textContent = NIVEAUX[partie.niveau].etiquette;
+  construirePlateau();
+  construirePave();
+  majCompteurs();
+  majBoutonNotes();
+  demarrerMinuteur();
+  afficher();
+}
+function allerAccueil(){
+  arreterMinuteur();
+  sauvegarder();
+  $("ecran-jeu").classList.add("cache");
+  $("ecran-accueil").classList.remove("cache");
+  majBoutonReprendre();
+}
+
+/* ----- Minuteur ----- */
+function demarrerMinuteur(){
+  arreterMinuteur();
+  minuteur = setInterval(() => {
+    if(partie && !partie.terminee){
+      partie.secondes++;
+      $("compteur-chrono").textContent = formatTemps(partie.secondes);
+      if(partie.secondes % 5 === 0) sauvegarder();
+    }
+  }, 1000);
+  $("compteur-chrono").textContent = formatTemps(partie.secondes);
+}
+function arreterMinuteur(){ if(minuteur){ clearInterval(minuteur); minuteur = null; } }
+
+/* ----- Construction du plateau ----- */
+function construirePlateau(){
+  const plateau = $("plateau");
+  plateau.innerHTML = "";
+  for(let i = 0; i < 81; i++){
+    const cell = document.createElement("div");
+    cell.className = "case";
+    cell.dataset.idx = i;
+    if(COL(i) === 2 || COL(i) === 5) cell.classList.add("bd-droite");
+    if(LIGNE(i) === 2 || LIGNE(i) === 5) cell.classList.add("bd-bas");
+    cell.setAttribute("role", "gridcell");
+    cell.addEventListener("click", () => { selection = i; afficher(); });
+    plateau.appendChild(cell);
+  }
+}
+function construirePave(){
+  const pave = $("pave");
+  pave.innerHTML = "";
+  for(let d = 1; d <= 9; d++){
+    const b = document.createElement("button");
+    b.textContent = d;
+    b.dataset.chiffre = d;
+    b.addEventListener("click", () => saisirChiffre(d));
+    pave.appendChild(b);
+  }
+}
+
+/* ----- Affichage ----- */
+function valeurCase(i){
+  return partie.puzzle[i] !== 0 ? partie.puzzle[i] : partie.entrees[i];
+}
+function afficher(){
+  const plateau = $("plateau");
+  const selValeur = selection >= 0 ? valeurCase(selection) : 0;
+  for(let i = 0; i < 81; i++){
+    const cell = plateau.children[i];
+    const v = valeurCase(i);
+    const estDonnee = partie.puzzle[i] !== 0;
+    cell.className = "case";
+    if(COL(i) === 2 || COL(i) === 5) cell.classList.add("bd-droite");
+    if(LIGNE(i) === 2 || LIGNE(i) === 5) cell.classList.add("bd-bas");
+    if(selection >= 0 && i !== selection){
+      if(LIGNE(i) === LIGNE(selection) || COL(i) === COL(selection) || BLOC(i) === BLOC(selection)) cell.classList.add("paire");
+      if(v !== 0 && v === selValeur) cell.classList.add("meme");
+    }
+    if(i === selection) cell.classList.add("sel");
+    if(estDonnee){
+      cell.classList.add("donne");
+      cell.textContent = v;
+    } else if(partie.verrouillees[i]){
+      cell.classList.add("indice-donne");
+      cell.textContent = v;
+    } else if(v !== 0){
+      cell.classList.add("joueur");
+      if(v !== partie.solution[i]) cell.classList.add("faux");
+      cell.textContent = v;
+    } else if(partie.notes[i].length){
+      cell.textContent = "";
+      const grille = document.createElement("div");
+      grille.className = "notes";
+      for(let d = 1; d <= 9; d++){
+        const s = document.createElement("span");
+        s.textContent = partie.notes[i].includes(d) ? d : "";
+        grille.appendChild(s);
+      }
+      cell.appendChild(grille);
+    } else {
+      cell.textContent = "";
+    }
+  }
+  // pavé : griser les chiffres placés 9 fois correctement
+  document.querySelectorAll("#pave button").forEach(b => {
+    const d = Number(b.dataset.chiffre);
+    let nb = 0;
+    for(let i = 0; i < 81; i++) if(valeurCase(i) === d && partie.solution[i] === d) nb++;
+    b.classList.toggle("epuise", nb >= 9);
+  });
+  majCompteurs();
+}
+function majCompteurs(){
+  if(!partie) return;
+  $("compteur-erreurs").textContent = partie.erreurs;
+  $("compteur-indices").textContent = partie.indices;
+  $("compteur-chrono").textContent = formatTemps(partie.secondes);
+}
+function majBoutonNotes(){
+  $("btn-notes").textContent = modeNotes ? "✏️ Notes : OUI" : "✏️ Notes : non";
+  $("btn-notes").classList.toggle("choisi", modeNotes);
+}
+function messageJeu(texte, estErreur){
+  const m = $("msg-jeu");
+  m.textContent = texte || "";
+  m.classList.toggle("erreur", !!estErreur);
+}
+
+/* ----- Saisie ----- */
+function saisirChiffre(d){
+  if(!partie || partie.terminee || selection < 0) return;
+  const i = selection;
+  if(partie.puzzle[i] !== 0 || partie.verrouillees[i]) return;
+  if(modeNotes){
+    if(partie.entrees[i] !== 0) return;
+    const notes = partie.notes[i];
+    const pos = notes.indexOf(d);
+    if(pos >= 0) notes.splice(pos, 1); else { notes.push(d); notes.sort(); }
+    messageJeu("");
+  } else {
+    if(partie.entrees[i] === d){ afficher(); return; }
+    partie.entrees[i] = d;
+    partie.notes[i] = [];
+    if(d !== partie.solution[i]){
+      partie.erreurs++;
+      messageJeu("Ce chiffre ne va pas là — erreur nº " + partie.erreurs + ". Tu peux continuer, rien n'est bloqué.", true);
+    } else {
+      messageJeu("");
+      // retirer ce chiffre des notes des cases paires
+      for(const j of PAIRES[i]){
+        const pos = partie.notes[j].indexOf(d);
+        if(pos >= 0) partie.notes[j].splice(pos, 1);
+      }
+    }
+  }
+  sauvegarder();
+  afficher();
+  verifierVictoire();
+}
+function effacerCase(){
+  if(!partie || partie.terminee || selection < 0) return;
+  const i = selection;
+  if(partie.puzzle[i] !== 0 || partie.verrouillees[i]) return;
+  partie.entrees[i] = 0;
+  partie.notes[i] = [];
+  messageJeu("");
+  sauvegarder();
+  afficher();
+}
+function utiliserIndice(){
+  if(!partie || partie.terminee) return;
+  if(partie.indices <= 0){ messageJeu("Il ne te reste plus d'indice pour cette partie.", true); return; }
+  let cible = -1;
+  if(selection >= 0 && partie.puzzle[selection] === 0 && !partie.verrouillees[selection]
+     && partie.entrees[selection] !== partie.solution[selection]) cible = selection;
+  if(cible === -1){
+    const candidates = [];
+    for(let i = 0; i < 81; i++){
+      if(partie.puzzle[i] === 0 && !partie.verrouillees[i] && partie.entrees[i] !== partie.solution[i]) candidates.push(i);
+    }
+    if(!candidates.length) return;
+    cible = candidates[Math.floor(Math.random() * candidates.length)];
+  }
+  partie.entrees[cible] = partie.solution[cible];
+  partie.notes[cible] = [];
+  partie.verrouillees[cible] = true;
+  partie.indices--;
+  selection = cible;
+  messageJeu("💡 Indice utilisé : la case dorée est maintenant verrouillée avec le bon chiffre.");
+  sauvegarder();
+  afficher();
+  verifierVictoire();
+}
+function verifierVictoire(){
+  for(let i = 0; i < 81; i++){
+    if(valeurCase(i) !== partie.solution[i]) return;
+  }
+  partie.terminee = true;
+  arreterMinuteur();
+  sauvegarder();
+  localStorage.removeItem(CLE_SAUVEGARDE);
+  majBoutonReprendre();
+  $("victoire-temps").textContent = formatTemps(partie.secondes);
+  $("victoire-erreurs").textContent = partie.erreurs;
+  $("victoire-niveau").textContent = NIVEAUX[partie.niveau].etiquette;
+  $("victoire-texte").textContent = partie.erreurs === 0
+    ? "Sans faute! Une grille parfaite, du premier au dernier chiffre."
+    : "Tu as complété la grille malgré " + partie.erreurs + " erreur" + (partie.erreurs > 1 ? "s" : "") + " en route. Bien joué!";
+  const dlg = $("dlg-victoire");
+  if(typeof dlg.showModal === "function") dlg.showModal();
+}
+
+/* ----- Événements ----- */
+document.querySelectorAll(".btn-niveau").forEach(b => {
+  b.addEventListener("click", () => {
+    document.querySelectorAll(".btn-niveau").forEach(x => x.classList.remove("choisi"));
+    b.classList.add("choisi");
+    niveauChoisi = b.dataset.niveau;
+    $("info-niveau").textContent = INFOS_NIVEAUX[niveauChoisi];
+  });
+});
+$("info-niveau").textContent = INFOS_NIVEAUX[niveauChoisi];
+$("btn-nouvelle").addEventListener("click", () => demarrerNouvelle(niveauChoisi));
+$("btn-reprendre").addEventListener("click", reprendrePartie);
+$("btn-accueil").addEventListener("click", allerAccueil);
+$("btn-recommencer").addEventListener("click", () => { if(partie) demarrerNouvelle(partie.niveau); });
+$("btn-notes").addEventListener("click", () => { modeNotes = !modeNotes; majBoutonNotes(); });
+$("btn-effacer").addEventListener("click", effacerCase);
+$("btn-indice").addEventListener("click", utiliserIndice);
+$("btn-victoire-nouvelle").addEventListener("click", () => { $("dlg-victoire").close(); demarrerNouvelle(partie ? partie.niveau : niveauChoisi); });
+$("btn-victoire-accueil").addEventListener("click", () => { $("dlg-victoire").close(); allerAccueil(); });
+document.addEventListener("keydown", e => {
+  if(!partie || $("ecran-jeu").classList.contains("cache")) return;
+  if(e.key >= "1" && e.key <= "9"){ saisirChiffre(Number(e.key)); }
+  else if(e.key === "Backspace" || e.key === "Delete"){ effacerCase(); }
+  else if(e.key === "n" || e.key === "N"){ modeNotes = !modeNotes; majBoutonNotes(); }
+  else if(selection >= 0 && e.key.startsWith("Arrow")){
+    e.preventDefault();
+    let r = LIGNE(selection), c = COL(selection);
+    if(e.key === "ArrowUp") r = Math.max(0, r - 1);
+    if(e.key === "ArrowDown") r = Math.min(8, r + 1);
+    if(e.key === "ArrowLeft") c = Math.max(0, c - 1);
+    if(e.key === "ArrowRight") c = Math.min(8, c + 1);
+    selection = r * 9 + c;
+    afficher();
+  }
+});
+document.addEventListener("visibilitychange", () => { if(document.hidden) sauvegarder(); });
+majBoutonReprendre();
+</script>
+</body>
+</html>
