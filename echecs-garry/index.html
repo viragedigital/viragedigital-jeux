@@ -1033,7 +1033,10 @@ echecDonne: [
   "Tu cries « échec » comme si c'était la fin. Pour moi, c'est juste le début de ma contre-attaque.",
   "Bien vu, cet échec était la bonne ressource au bon moment. Je suis obligé de le reconnaître.",
   "Un échec bien placé vaut mieux que dix coups au hasard. Celui-là était bien placé, je l'admets.",
-  "Tu m'attaques frontalement, sans trembler. C'est exactement l'esprit que je veux voir chez mes élèves."
+  "Tu m'attaques frontalement, sans trembler. C'est exactement l'esprit que je veux voir chez mes élèves.",
+  "Échec reçu, merci. Je le classe avec les autres : dans le tiroir des belles tentatives.",
+  "Tu vérifies mon roi comme un prof vérifie un devoir. Sauf que ce devoir-là, il est corrigé d'avance.",
+  "Encore un échec contre moi ? Tu vas finir par croire que c'est facile. Ce ne l'est pas."
 ],
 matManque: [
   "Tu avais un mat en main, là, juste là… et tu l'as laissé filer entre tes doigts.",
@@ -1129,7 +1132,17 @@ profEchec: [
   "Échec ! C'est le son que fait la réalité quand elle cogne à ta porte.",
   "Ton roi est en échec. Ne panique pas… enfin, panique un peu, c'est sain.",
   "Échec, élève. Les rois négligés finissent toujours par recevoir ma visite.",
-  "Je place mon échec tranquillement. La suite dépend de toi, et c'est bien ça le problème."
+  "Je place mon échec tranquillement. La suite dépend de toi, et c'est bien ça le problème.",
+  "Échec. Ton roi vient de recevoir un avis de visite, et le visiteur, c'est moi.",
+  "Je dis échec, tu cherches une case. C'est notre petit rituel, maintenant.",
+  "Échec ! Remarque comme je reste poli : je cogne avant d'entrer chez ton roi.",
+  "Ton roi transpire un peu, là. C'est l'effet que produit un échec bien placé.",
+  "Échec, encore. À force, ton roi va demander un transfert d'école.",
+  "Je te mets en échec sans lever le ton. L'élégance, ça s'apprend aussi.",
+  "Échec ! Sauve ton roi, élève, et essaie de le faire avec un peu de dignité.",
+  "Un échec de plus à ton dossier. Le directeur commence à s'inquiéter, et c'est moi, le directeur.",
+  "Échec. Non, ce n'est pas une erreur de parcours : c'est le parcours.",
+  "Ton roi est encore en échec. Il va finir par connaître mes pièces par leur prénom."
 ],
 victoireJoueur: [
   "Ok, tu m'as battu, bravo. On se reprend au niveau {N} quand tu veux.",
@@ -1719,10 +1732,10 @@ function say(text, chipKey){
 }
 /* ---------- Tirage anti-répétition ----------
    Le jeu retient les phrases déjà dites, catégorie par catégorie :
-   - catégories rares (séries de bons coups, fins de partie) : jamais la même
-     phrase deux fois dans la même partie ;
-   - autres catégories : jamais deux fois de suite, et les 3 dernières phrases
-     dites de la catégorie sont exclues du tirage.
+   dans TOUTES les catégories, une phrase déjà dite dans la partie est
+   exclue du tirage tant que la catégorie n'est pas épuisée (auquel cas
+   sa mémoire est libérée). Jamais la même phrase deux fois dans une
+   même partie, sauf épuisement complet d'une catégorie.
    La mémoire repart à zéro à chaque nouvelle partie. */
 var POOL_LIST = [];
 for (var bk in BANK) POOL_LIST.push({ key: bk, pool: BANK[bk] });
@@ -1737,24 +1750,23 @@ function pick(pool){
   if (pool.length === 1) return pool[0];
   var key = poolKey(pool);
   var st = key ? (pickMem[key] || (pickMem[key] = { recent: [], used: [] })) : { recent: [], used: [] };
-  var rare = !!(key && RARE_CATS[key]);
   var win = Math.min(3, pool.length - 1);
   var candidates = [], i;
   for (i = 0; i < pool.length; i++){
-    if (rare ? st.used.indexOf(i) >= 0 : st.recent.indexOf(i) >= 0) continue;
+    if (st.used.indexOf(i) >= 0) continue;
     if (pool[i] === lastComment) continue;
     candidates.push(i);
   }
   if (!candidates.length){
     // catégorie épuisée (partie très longue) : on libère la mémoire de la catégorie
-    if (rare) st.used = []; else st.recent = [];
+    st.used = []; st.recent = [];
     for (i = 0; i < pool.length; i++) if (pool[i] !== lastComment) candidates.push(i);
     if (!candidates.length) for (i = 0; i < pool.length; i++) candidates.push(i);
   }
   var idx = candidates[(Math.random() * candidates.length) | 0];
   st.recent.push(idx);
   while (st.recent.length > win) st.recent.shift();
-  if (rare && st.used.indexOf(idx) < 0) st.used.push(idx);
+  if (st.used.indexOf(idx) < 0) st.used.push(idx);
   return pool[idx];
 }
 function fillPiece(tpl, type){ return tpl.replace(/\{P\}/g, FR_NAME_ART[type] || "ta pièce"); }
@@ -2315,5 +2327,6 @@ $("resignBtn").addEventListener("click", function(){
 setLevel(3);
 startNewGame("w", true);
 </script>
+<div style="text-align:center;padding:14px 10px 18px;font-size:13px;color:#8a94a6">© 2027 Virage Digital QC — Tous droits réservés • Un jeu Virage Jeux</div>
 </body>
 </html>
